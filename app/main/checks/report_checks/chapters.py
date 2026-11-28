@@ -2,6 +2,7 @@ import re
 
 from app.main.reports.section_patterns import APPENDIX_TITLE
 
+from ...reports.docx_uploader.numbering import heading_text
 from ...reports.docx_uploader.style import Style
 from ..base_check import BaseReportCriterion, answer
 from .style_check_settings import StyleCheckSettings
@@ -65,6 +66,11 @@ class ReportChapters(BaseReportCriterion):
         if not len(self.headers):
             return answer(False, "Не найдено ни одного заголовка.<br><br>Проверьте корректность использования стилей.")
         for header in self.headers:
+            text = heading_text(header)
+            if self.file_type['report_type'] == 'LR':
+                # LR accepts both "1 Title"/"1. Title" and "1.1"/"1.1.".
+                # Normalize only for matching; keep source/PDF titles intact.
+                text = re.sub(r'^(\s*\d+(?:\.\d+)*)\.(?=\s)', r'\1', text)
             marked_style = 0
             for key in self.docx_styles.keys():
                 if marked_style:
@@ -74,7 +80,9 @@ class ReportChapters(BaseReportCriterion):
                 for style_name in styles:
                     if header["style"].find(style_name) >= 0:
                         if pre_headers and (
-                            header["text"] not in pre_headers and APPENDIX_TITLE.lower() not in header["text"].lower()
+                            ' '.join(text.split()).casefold()
+                            not in [' '.join(title.split()).casefold() for title in pre_headers]
+                            and APPENDIX_TITLE.lower() not in header["text"].lower()
                         ):
                             # если для стиля есть предопределенные заголовки (= структурные части ВКР) -> проверяем
                             # иначе идем дальше, т.к. может быть несколько стилей для одного вида заголовка
@@ -82,7 +90,7 @@ class ReportChapters(BaseReportCriterion):
                             # TODO: исправить костыль, описанный выше
                             continue
                         marked_style = 1
-                        if self.style_regex[key].match(header["text"]):
+                        if self.style_regex[key].match(text):
                             err = self.style_diff(header["styled_text"], self.target_styles[key]["style"])
                             err = list(map(lambda msg: f'Стиль "{header["style"]}": ' + msg, err))
                             result_str += "<br>".join(err) + "<br>" if len(err) else ""

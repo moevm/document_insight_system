@@ -42,6 +42,18 @@ class ReportMaxSizeOfAbstractCheck(BaseReportCriterion):
         self.valid_pages = 0 < referat_page < abstract_page < main_page
         self.referat_size = abstract_page - referat_page
         self.abstract_size = main_page - abstract_page
+        self.empty_pages = []
+        if self.valid_pages:
+            pdf = self.file.pdf_file
+            text_pages = pdf.get_text_on_page()
+            for start, end in ((referat_page, abstract_page), (abstract_page, main_page)):
+                for number in range(start + 1, end):
+                    if number not in text_pages or number > len(pdf.pages):
+                        continue
+                    page = pdf.pages[number - 1]
+                    text = text_pages[number].strip()
+                    if (not text or text.isdecimal()) and not page.get_image_info() and not page.get_drawings():
+                        self.empty_pages.append(number)
 
     def check(self):
         if not hasattr(self.file, 'make_headers'):
@@ -49,6 +61,13 @@ class ReportMaxSizeOfAbstractCheck(BaseReportCriterion):
         self.late_init()
         if not self.valid_pages:
             return answer(False, 'Не найдены разделы реферата, Abstract и содержания в требуемом порядке.')
+        if self.empty_pages:
+            return answer(
+                False,
+                'В диапазоне реферата/Abstract есть страницы без содержимого: '
+                + ', '.join(self.format_page_link(self.empty_pages))
+                + '. Проверьте разрывы страниц и результат конвертации PDF.',
+            )
         if self.referat_size > self.max_size and self.abstract_size > self.max_size:
             return answer(False, "<br><br>Размеры разделов \"Реферат\" и \"Abstract\" превышает максимальный размер")
         if self.referat_size > self.max_size:

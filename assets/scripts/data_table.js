@@ -13,7 +13,7 @@ export class DataTable {
         if (!this.$table.length) return;
         this.options = options;
         this.filters = options.filters || [];
-        this.defaults = { limit: 25, sort: options.sort || '', order: options.order || 'asc' };
+        this.defaults = { limit: 30, sort: options.sort || '', order: options.order || 'asc' };
         this.state = readTableState(location.search, this.defaults, this.filters.map(field => field.field));
         Object.assign(this.state.filters, options.fixedFilters || {});
         const sortable = this.$table.find('th[data-sortable="true"]').map((_, th) => $(th).data('field')).get();
@@ -26,7 +26,7 @@ export class DataTable {
         this.rows = options.url ? null : this.readRows();
         this.$table.addClass('table table-hover data-table').bootstrapTable({
             locale: 'ru-RU', iconsPrefix: 'bi', icons: { detailOpen: 'bi-plus-square', detailClose: 'bi-dash-square' }, pagination: true, sidePagination: options.url ? 'server' : 'client',
-            pageList: [10, 25, 50, 100], pageSize: this.state.limit,
+            pageList: [10, 30, 50, 100], pageSize: this.state.limit,
             pageNumber: Math.floor(this.state.offset / this.state.limit) + 1,
             sortName: this.state.sort, sortOrder: this.state.order,
             showColumns: true, showColumnsToggleAll: true, minimumCountColumns: 1,

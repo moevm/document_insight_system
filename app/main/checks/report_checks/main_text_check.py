@@ -1,4 +1,7 @@
-from app.main.reports.section_patterns import APPENDIX_TITLE
+import re
+from copy import copy
+
+from app.main.reports.section_patterns import APPENDIX_TITLE, LITERATURE_PATTERN
 
 from ...reports.docx_uploader.style import Style
 from ..base_check import BaseReportCriterion, answer
@@ -84,12 +87,31 @@ class ReportMainTextCheck(BaseReportCriterion):
                 "<br><br>Проверьте корректность использования стилей.",
             )
         for header in self.headers:
-            if header["text"].find(APPENDIX_TITLE) >= 0:
+            if header["text"].find(APPENDIX_TITLE) >= 0 or re.search(LITERATURE_PATTERN, header['text'], re.I):
                 break
             err_string = ''
             for child in header["child"]:
                 marked_style = 0
+                layout = child.get('layout', {})
+                automatic_list = bool(layout.get('label')) and layout.get('format') not in (None, 'none')
+                manual_list = bool(re.match(r'^\s*(?:[-–—•]|\d+[.)]|[а-яёa-z][)])\s+', child['text'], re.I))
+                if automatic_list or manual_list:
+                    marked_style = 1
+                    template = copy(self.target_styles[0]['style'])
+                    template.alignment = (0, 3)  # LEFT/JUSTIFY; lists need not be stretched.
+                    template.first_line_indent_cm = None
+                    position = layout.get('left_cm', 0) + layout.get('first_cm', 0)
+                    level = (
+                        layout.get('level', 0)
+                        if automatic_list and not layout.get('explicit_indent')
+                        else max(0, round(position / 1.25) - 1)
+                    )
+                    template.first_line_position_cm = (level + 1) * 1.25
+                    err = self.style_diff(child['styled_text'], template)
+                    err_string += '<br>'.join(err) + '<br>' if err else ''
                 for i in range(len(self.main_text_styles)):
+                    if marked_style:
+                        break
                     if child["style"].find(self.main_text_styles[i]) >= 0:
                         marked_style = 1
                         err = self.style_diff(child["styled_text"], self.target_styles[i]["style"])

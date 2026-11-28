@@ -13,9 +13,9 @@ class ReportParagraphsCountCheck(BaseReportCriterion):
     def __init__(
         self,
         file_info,
-        min_paragraphs_in_unnumbered_section=2,
-        min_paragraphs_in_section=5,
-        min_paragraphs_in_subsection=5,
+        min_paragraphs_in_unnumbered_section=1,
+        min_paragraphs_in_section=1,
+        min_paragraphs_in_subsection=1,
         min_paragraphs_in_subsubsection=1,
         skip_sections=None,
     ):

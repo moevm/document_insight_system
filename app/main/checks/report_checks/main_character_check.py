@@ -78,9 +78,8 @@ class ReportMainCharacterCheck(BaseReportCriterion):
             return answer(result_score, f"Пройдена!<br>{result_str}")
         else:
             result_str += (
-                "<br>Убедитесь, что вы использовали правильные формы бланков титульного листа, задания и календарного плана."  # noqa: E501
-                '<br>Для бакалавров: <a href="https://drive.google.com/drive/folders/1pvv9HJIUB0VZUXteGqtLcVq6zIgZ6rbZ">Формы бланков для бакалавров</a>.'  # noqa: E501
-                '<br>Для магистров: <a href="https://drive.google.com/drive/folders/1KOoXzKv4Wf-XyGzOf1X8gN256sgame1D">Формы бланков для магистров</a>.'  # noqa: E501
+                "<br>Убедитесь, что вы правильно заполнили титульный лист, задание и календарный план."  # noqa: E501
+                '<br>Подробнее на <a href="https://se.moevm.pro/doku.php/diplomants:start:review:highlights">вики</a>.'  # noqa: E501
             )
             return answer(result_score, result_str)
 
