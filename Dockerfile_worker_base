@@ -8,12 +8,14 @@ ARG IMAGE_VERSION
 ENV LANG=en_US.UTF-8
 ENV TZ=Europe/Moscow
 
-RUN apt-get update \
+RUN sed -i 's/^Components: main$/Components: main contrib/' /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends \
         locales \
         tzdata \
         g++ \
         gcc \
+        ttf-mscorefonts-installer=3.8.1 \
         libreoffice-writer \
         libreoffice-impress \
         default-jre \

@@ -14,8 +14,8 @@ class ReportShortSectionsCheck(BaseReportCriterion):
     def __init__(
         self,
         file_info,
-        min_section_count=5,
-        min_section_len=20,
+        min_section_count=3,
+        min_section_len=10,
         main_heading_style=None,
         prechecked_props=StyleCheckSettings.PRECHECKED_PROPS,
     ):

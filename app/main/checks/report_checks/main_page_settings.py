@@ -1,6 +1,6 @@
 class ReportMainPageSetting:
     FIRST_TABLE_GENERAL = [
-        {"key": "Факультет", "found_value": 0, "found_key": 0, "find": 1, "value": ["КТИ"], "logs": ""},
+        {"key": "Факультет", "found_value": 0, "found_key": 0, "find": 1, "value": ["ФКТИ"], "logs": ""},
         {"key": "Кафедра", "found_value": 0, "found_key": 0, "find": 1, "value": ["МО ЭВМ"], "logs": ""},
         {"key": "Зав. кафедрой", "found_value": 0, "found_key": 0, "find": 3, "value": ["А.А. Лисс"], "logs": ""},
     ]
@@ -24,6 +24,7 @@ class ReportMainPageSetting:
                 "find": 1,
                 "value": [
                     "Математическое обеспечение программно-информационных систем",
+                    "Системы искусственного интеллекта",
                     "Разработка программно-информационных систем",
                 ],
                 "logs": "",

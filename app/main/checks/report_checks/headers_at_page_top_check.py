@@ -1,5 +1,6 @@
 import re
 
+from ...reports.docx_uploader.numbering import heading_text
 from ...reports.section_patterns import APPENDIX_TITLE, CONTENTS_PAGE_SUFFIX_PATTERN
 from ..base_check import BaseReportCriterion, answer
 
@@ -107,5 +108,5 @@ class ReportHeadersAtPageTopCheck(BaseReportCriterion):
             if header["style"] == 'heading 2':
                 if header["text"].find(APPENDIX_TITLE) >= 0:
                     break
-                chapters.append({"text": header["text"], "marker": 0})
+                chapters.append({"text": heading_text(header), "marker": 0})
         return chapters
