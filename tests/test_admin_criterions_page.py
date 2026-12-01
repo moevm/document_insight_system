@@ -1,8 +1,8 @@
 from basic_selenium_test import BasicSeleniumTest
 from selenium.webdriver.common.by import By
 
-class AdminCriterionsTestSelenium(BasicSeleniumTest):
 
+class AdminCriterionsTestSelenium(BasicSeleniumTest):
     def begin(self):
         self.authorization()
         URL = self.get_url('/admin')
@@ -15,7 +15,6 @@ class AdminCriterionsTestSelenium(BasicSeleniumTest):
             URL = self.get_url('/admin/criterions')
             self.get_driver().get(URL)
             self.get_driver().implicitly_wait(30)
-
 
     def test_open_criterions_list(self):
         self.begin()
@@ -31,7 +30,7 @@ class AdminCriterionsTestSelenium(BasicSeleniumTest):
 
     def test_open_description(self):
         self.begin()
-        button = self.driver.find_element(By.XPATH, '//table[contains(@class, "table")]//tbody/tr[1]/td[1]/i')
+        button = self.driver.find_element(By.CSS_SELECTOR, '#results_table tbody tr[data-index="0"] a.detail-icon')
         button.click()
-        description = self.driver.find_element(By.XPATH, '//table[contains(@class, "table")]//tbody/tr[2]/td').text.strip()
-        self.assertNotEqual(description, None)
+        description = self.driver.find_element(By.CSS_SELECTOR, '#results_table tbody tr.detail-view td').text.strip()
+        self.assertTrue(description, 'Criterion description is empty')

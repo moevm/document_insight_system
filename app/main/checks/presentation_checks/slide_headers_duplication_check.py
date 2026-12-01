@@ -3,7 +3,7 @@ from ..base_check import BasePresCriterion, answer
 
 class SlideHeadersDuplicationCheck(BasePresCriterion):
     label = 'Заголовки слайдов не дублируются'
-    description = 'Проверка на дублируемость заголовков слайдов'
+    _description = 'Проверка на дублируемость заголовков слайдов'
     id = 'slide_headers_duplication_check'
 
     def __init__(self, file_info):
@@ -30,5 +30,9 @@ class SlideHeadersDuplicationCheck(BasePresCriterion):
             return answer(True, 'Пройдена!')
         else:
             result_str = 'Заголовки слайдов не должны быть одинаковыми:<br>' + result_str
-            result_str += f'Примечание: в крайнем случае, если без дублирования не обойтись (например, одна задача размещена на нескольких слайдах), добавьте цифры 1,2,3 к названиям: "Проектирование системы 1", "Проектирование системы 2"'
+            result_str += (
+                'Примечание: в крайнем случае, если без дублирования не обойтись '
+                '(например, одна задача размещена на нескольких слайдах), добавьте цифры 1,2,3 '
+                'к названиям: "Проектирование системы 1", "Проектирование системы 2"'
+            )
             return answer(False, result_str)

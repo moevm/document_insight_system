@@ -5,13 +5,15 @@ from ..base_check import BasePresCriterion, answer
 
 class SldEnumCheck(BasePresCriterion):
     label = "Нумерация слайдов"
-    description = 'Проверка наличия и корректности номеров слайдов'
+    _description = 'Проверка наличия и корректности номеров слайдов'
     id = 'slides_enum'
 
     def __init__(self, file_info):
         super().__init__(file_info)
 
     def check(self):
+        if not self.file.slides:
+            return answer(False, "В презентации нет слайдов.")
         error = []
         if self.file.slides[0].page_number[0] != -1:
             error.append(1)
@@ -22,5 +24,8 @@ class SldEnumCheck(BasePresCriterion):
             return answer(True, "Пройдена!")
         else:
             error = self.format_page_link(error)
-            return answer(False, format_header('Не пройдена, проблемные слайды: {}'.format(', '.join(map(str, error)))), \
-                          'Убедитесь в корректности формата номеров слайдов')
+            return answer(
+                False,
+                format_header('Не пройдена, проблемные слайды: {}'.format(', '.join(map(str, error)))),
+                'Убедитесь в корректности формата номеров слайдов',
+            )
