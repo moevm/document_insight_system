@@ -64,7 +64,7 @@ class TestReportTaskTracker:
         result = checker.check()
 
         assert result["score"] == 0.0
-    
+
     def test_06_tasks_is_last(self, reports_fixture_dir):
         file_info = create_report_file_info(reports_fixture_dir / "task_tracker" / "task_is_last.docx")
         checker = ReportTaskTracker(file_info=file_info, min_count_tasks=1, max_count_tasks=1000)

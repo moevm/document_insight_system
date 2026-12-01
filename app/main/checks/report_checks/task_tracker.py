@@ -12,6 +12,7 @@ STOP_MARKERS = [
     "предмет",
 ]
 
+
 class ReportTaskTracker(BaseReportCriterion):
     label = "Проверка количества задач и их недопустимости"
     _description = 'Не пропускать задачи из серии "доделать, решить, описать" и проверить количество задач'
@@ -40,39 +41,39 @@ class ReportTaskTracker(BaseReportCriterion):
         if not self.has_enough_pages():
             return answer(False, "В отчете недостаточно страниц. Нечего проверять.")
         self.late_init()
-        
+
         tasks = self.find_tasks()
-        
+
         if not tasks and self.min_count_tasks > 0:
             return answer(False, f"Не обнаружен раздел '{self.chapter}' или не обнаружены задачи")
-        
+
         if not (self.min_count_tasks <= len(tasks) <= self.max_count_tasks):
             return answer(
                 False,
-                f"Количество задач должно быть в промежутке [{self.min_count_tasks};{self.max_count_tasks}]." +
-                f" Найдено задач: {len(tasks)}"
+                f"Количество задач должно быть в промежутке [{self.min_count_tasks};{self.max_count_tasks}]."
+                + f" Найдено задач: {len(tasks)}",
             )
-        
+
         if finded_deny_words := self._find_deny_words(tasks):
             return answer(
                 False, f'Задачи не должны содержать слова: {self.deny_list}! Обнаруженные слова: {finded_deny_words}.'
             )
-        
+
         return answer(True, "Проверка пройдена!")
-        
+
     def find_tasks(self):
         intro_index = self._find_intro_index()
         if intro_index is None:
             return []
-        
+
         tasks = self._collect_tasks(self.chapters[intro_index], started=False)
         if tasks:
             return tasks
-        
+
         next_chapter = self.chapters[intro_index + 1] if intro_index + 1 < len(self.chapters) else None
         if next_chapter and self.tasks_marker in next_chapter["text"].lower():
             return self._collect_tasks(next_chapter, started=True)
-        
+
         return []
 
     def _find_intro_index(self):
@@ -86,22 +87,22 @@ class ReportTaskTracker(BaseReportCriterion):
         for paragraph in chapter["child"]:
             text = paragraph["text"]
             lowered = text.lower().strip()
-            
+
             if not started:
                 if self.tasks_marker in lowered:
                     started = True
                 continue
-            
+
             if any(lowered.startswith(stop) for stop in self.stop_markers):
                 break
-            
+
             if lowered:
                 tasks.append(text)
         return tasks
 
     def _find_deny_words(self, tasks):
         word_in_docs = []
-        
+
         for task in tasks:
             for word in re.split(r'\s+', task.strip()):
                 normal_form = morph.parse(word.lower())[0].normal_form
