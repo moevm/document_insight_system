@@ -122,3 +122,12 @@ class TestTitlePagesSinglePage:
     def test_10_no_abstract_and_contents(self, reports_fixture_dir):
         result = self._check(reports_fixture_dir, "title_pages.docx", [TITLE, TASK, PLAN, REFERAT, INTRO])
         assert result["score"] == 1.0
+
+    def test_11_markdown_not_checked(self, reports_fixture_dir):
+        checker = self._make_checker(reports_fixture_dir, "title_pages.docx", [TITLE, TASK, CONTINUATION, PLAN, INTRO])
+        checker.file.source_format = 'md'
+        checker.file.make_headers = MagicMock()
+        result = checker.check()
+        assert result["score"] == 0.0
+        assert result["verdict"][0] == "Проверка титульных страниц применима к отчётам DOCX."
+        checker.file.make_headers.assert_not_called()

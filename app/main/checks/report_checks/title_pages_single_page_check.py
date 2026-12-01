@@ -13,6 +13,8 @@ class TitlePagesSinglePage(BaseReportCriterion):
         self.headers = self.file.make_headers(self.file_type['report_type'])
 
     def check(self):
+        if self.is_markdown:
+            return answer(False, 'Проверка титульных страниц применима к отчётам DOCX.')
         self.late_init()
 
         found = [header for header in self.headers if header["marker"]]
