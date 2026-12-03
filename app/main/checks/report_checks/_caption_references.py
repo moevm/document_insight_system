@@ -16,6 +16,7 @@ class CaptionReferences(BaseReportCriterion):
         if not chapters:
             return answer(False, 'Не найдено ни одного заголовка.')
         numbers, text_parts, body_children = [], [], []
+        continuation_errors = []
         for chapter in chapters:
             if re.search(BODY_END_PATTERN, chapter['text'], re.I):
                 break
@@ -24,6 +25,17 @@ class CaptionReferences(BaseReportCriterion):
                 match = re.match(self.caption_word + r'\s+(\d+(?:\.\d+)*)\b', child['text'], re.I)
                 if child['style'] == self.caption_style.lower() and match:
                     numbers.append(match.group(1))
+                elif self.caption_word == 'Таблица' and child['style'] == self.caption_style.lower():
+                    continued = re.match(
+                        r'(?:Продолжение|Окончание)\s+таблицы\s+(\d+(?:\.\d+)*)\b', child['text'], re.I
+                    )
+                    if continued:
+                        if not numbers or continued[1] != numbers[-1]:
+                            continuation_errors.append(
+                                'Продолжение таблицы не соответствует номеру предыдущей таблицы.'
+                            )
+                    else:
+                        text_parts.append(child['text'])
                 else:
                     text_parts.append(child['text'])
         references = set()
@@ -31,7 +43,7 @@ class CaptionReferences(BaseReportCriterion):
             for match in re.finditer(self.reference_pattern + r'\s*((?:\d+(?:\.\d+)*\s*[,;]?\s*)+)', text, re.I):
                 references.update(re.findall(r'\d+(?:\.\d+)*', match.group(1)))
         captions = set(numbers)
-        errors = []
+        errors = continuation_errors
         duplicate = [number for number, count in Counter(numbers).items() if count > 1]
         if duplicate:
             errors.append('Повторяются номера подписей: ' + ', '.join(duplicate))

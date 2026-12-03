@@ -1,5 +1,7 @@
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
+from .numbering import indents
+
 
 class Style:
     _friendly_property_names = {
@@ -11,6 +13,7 @@ class Style:
         "alignment": "Выравнивание",
         "line_spacing": "Межстрочный интервал",
         "first_line_indent_cm": "Красная строка, см",
+        "first_line_position_cm": "Начало первой строки от левого поля, см",
         "space_after_pt": "Отступ перед абзацем, пт",
         "space_before_pt": "Отступ после абзаца, пт",
     }
@@ -25,6 +28,7 @@ class Style:
         self.line_spacing = None
         # self.line_spacing_rule = None
         self.first_line_indent_cm = None
+        self.first_line_position_cm = None
         self.space_after_pt = None
         self.space_before_pt = None
         if run is not None and par is not None:
@@ -116,6 +120,10 @@ class Style:
         else:
             self.first_line_indent_cm = 0.0
 
+    def set_first_line_position_cm(self, run, par):
+        left, first = indents(par)
+        self.first_line_position_cm = round(left + first, 2)
+
     def set_space_after_pt(self, run, par):
         self.space_after_pt = Style.resolve_style_hierarchy(None, par, ["paragraph_format", "space_after", "pt"])
         if self.space_after_pt is None:
@@ -143,13 +151,27 @@ class Style:
                 continue
             actual = getattr(self, property_name)
             expected = getattr(template_style, property_name)
-            matches = actual in expected if isinstance(expected, (tuple, list, set)) else actual == expected
+            if isinstance(expected, dict) and set(expected) == {'min'}:
+                matches = actual is not None and actual >= expected['min']
+            elif (
+                property_name.endswith('_cm')
+                and isinstance(actual, (int, float))
+                and isinstance(expected, (int, float))
+            ):
+                matches = abs(actual - expected) <= 0.03
+            else:
+                matches = actual in expected if isinstance(expected, (tuple, list, set)) else actual == expected
             if not matches:
                 if error_list is None:
                     return False
                 flag = False
+                description = (
+                    f'не менее {expected["min"]}'
+                    if isinstance(expected, dict) and set(expected) == {'min'}
+                    else expected
+                )
                 error_list.append(
-                    f'{Style._friendly_property_names[property_name]}: ожидалось "{expected}", '
+                    f'{Style._friendly_property_names[property_name]}: ожидалось "{description}", '
                     f'фактически "{actual if actual is not None else "по умолчанию"}"'
                 )
         return flag

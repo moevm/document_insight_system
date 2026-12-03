@@ -12,6 +12,7 @@ from ..pdf_document.pdf_document_manager import PdfDocumentManager
 from ..section_patterns import APPENDIX_PAGE_PATTERN, CONTENTS_TITLE, LITERATURE_PATTERN
 from .core_properties import CoreProperties
 from .inline_shape import InlineShape
+from .numbering import WordNumbering
 from .paragraph import Paragraph
 from .style import Style
 from .table import Cell, Table
@@ -84,6 +85,7 @@ class DocxUploader(DocumentUploader):
                             "style": style_name,
                             "text": self.styled_paragraphs[par_ind]["text"].strip(),
                             "styled_text": self.styled_paragraphs[par_ind],
+                            "layout": self.styled_paragraphs[par_ind].get('layout', {}),
                             "number": head_par_ind,
                             "child": [],
                         }
@@ -95,6 +97,7 @@ class DocxUploader(DocumentUploader):
                             "style": style_name,
                             "text": self.styled_paragraphs[par_ind]["text"],
                             "styled_text": self.styled_paragraphs[par_ind],
+                            "layout": self.styled_paragraphs[par_ind].get('layout', {}),
                             "number": head_par_ind,
                         }
                     )
@@ -163,7 +166,13 @@ class DocxUploader(DocumentUploader):
                 for header in headers:
                     for page, text in self.pdf_file.get_text_on_page(end_page=self.page_count).items():
                         first_line = text.splitlines()[0].strip().lower() if text.splitlines() else ''
-                        if page > previous_page and header['key'] in first_line:
+                        title_page = (
+                            required_headers is None
+                            and header['name'] == 'Титульный лист'
+                            and page == 1
+                            and header['key'] in ' '.join(text.lower().split())
+                        )
+                        if page > previous_page and (title_page or header['key'] in first_line):
                             header['marker'] = True
                             header['page'] = page
                             previous_page = page
@@ -233,10 +242,20 @@ class DocxUploader(DocumentUploader):
     def parse_effective_styles(self):
         if self.styled_paragraphs:
             return
-        for par in filter(lambda p: len(p.text.strip()) > 0, self.file.paragraphs):
-            paragraph = {"text": par.text, "runs": []}
+        numbering = WordNumbering(self.file)
+        layouts = {
+            element: numbering.paragraph(docx.text.paragraph.Paragraph(element, self.file))[0]
+            for element in self.file.element.body.iter(qn('w:p'))
+        }
+        for par in self.file.paragraphs:
+            layout = layouts[par._p]
+            if not par.text.strip():
+                continue
+            paragraph = {"text": par.text, "runs": [], "layout": layout}
             for run in filter(lambda r: len(r.text.strip()) > 0, par.runs):
-                paragraph["runs"].append({"text": run.text, "style": Style(run, par)})
+                style = Style(run, par)
+                style.first_line_position_cm = round(layout['left_cm'] + layout['first_cm'], 2)
+                paragraph["runs"].append({"text": run.text, "style": style})
             self.styled_paragraphs.append(paragraph)
 
     def get_paragraph_indices_by_style(self, style_list):
