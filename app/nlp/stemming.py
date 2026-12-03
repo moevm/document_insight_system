@@ -26,7 +26,9 @@ class Stemming:
         self.sentences = []
         find_title_tasks = False
         for sent in string.split('\n'):
-            if flag and not re.search(r'\bзадач[аи]\b', sent, re.I) and not find_title_tasks:
+            if flag and not find_title_tasks:
+                if sent.strip().lower() == TASKS:
+                    find_title_tasks = True
                 continue
             find_title_tasks = True
             if flag and re.match(r'^\s*цель\s*:', sent, re.I):
