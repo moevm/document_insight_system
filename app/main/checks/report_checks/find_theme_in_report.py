@@ -28,7 +28,7 @@ class FindThemeInReport(BaseReportCriterion):
         if self.theme is not None:
             return set(content_lemmas(self.theme))
         first_page = next(iter(self.file.pdf_file.get_text_on_page().values()), '')
-        match = re.search(r'тема\s*[:—-]?\s*(.+?)(?=\n|\bстудент(?:ка)?\b|$)', first_page, re.I)
+        match = re.search(r'\bтема\b\s*[:—-]?\s*(.+?)(?=\n|\bстудент(?:ка)?\b|$)', first_page, re.I)
         theme = match.group(1) if match else (self.file.get_main_headers('VKR') if self.is_markdown else '')
         return set(content_lemmas(theme))
 
