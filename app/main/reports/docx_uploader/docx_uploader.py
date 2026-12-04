@@ -7,7 +7,7 @@ from docx.oxml.ns import qn
 from app.main.reports.section_patterns import ABSTRACT_TITLE, REFERAT_TITLE
 
 from ..document_uploader import DocumentUploader
-from ..pdf_document.pdf_document_manager import PdfDocumentManager
+from ..pdf_document.docling_pdf_manager import DoclingPdfManager
 from ..section_patterns import APPENDIX_PAGE_PATTERN, CONTENTS_TITLE, LITERATURE_PATTERN
 from .core_properties import CoreProperties
 from .inline_shape import InlineShape
@@ -49,7 +49,7 @@ class DocxUploader(DocumentUploader):
                 value = alignment.get(qn('w:val'))
                 if value in ('start', 'end'):
                     alignment.set(qn('w:val'), 'left' if value == 'start' else 'right')
-        self.pdf_file = PdfDocumentManager(file, pdf_filepath)
+        self.pdf_file = DoclingPdfManager(file, pdf_filepath)
 
     def parse(self):
         self.core_properties = CoreProperties(self.file)

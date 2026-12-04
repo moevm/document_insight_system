@@ -8,7 +8,7 @@ from lxml import html
 from app.main.reports.section_patterns import LITERATURE_MD_PATTERN
 
 from ..document_uploader import DocumentUploader
-from ..pdf_document.pdf_document_manager import PdfDocumentManager
+from ..pdf_document.docling_pdf_manager import DoclingPdfManager
 
 
 class MdUploader(DocumentUploader):
@@ -44,7 +44,7 @@ class MdUploader(DocumentUploader):
         from md2pdf.core import md2pdf
 
         md2pdf(self.pdf_filepath, md_content=md_text, base_url=str(Path(self.filepath).resolve().parent))
-        self.pdf_file = PdfDocumentManager(self.filepath, self.pdf_filepath)
+        self.pdf_file = DoclingPdfManager(self.filepath, self.pdf_filepath)
 
     def make_paragraphs(self, html_text):
         root = html.fragment_fromstring(html_text or '<p></p>', create_parent='div')
