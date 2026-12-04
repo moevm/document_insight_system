@@ -25,9 +25,7 @@ class DoclingPdfManager:
         self.doc = conversion.document
         self._conversion_pages = conversion.pages
 
-        self.pictures_by_page: dict[int, list[PictureItem]] = {
-            page_no: [] for page_no in self.doc.pages
-        }
+        self.pictures_by_page: dict[int, list[PictureItem]] = {page_no: [] for page_no in self.doc.pages}
 
         for picture in self.doc.pictures:
             for page_no in {prov.page_no for prov in picture.prov}:
@@ -74,7 +72,9 @@ class DoclingPdfManager:
 
     def page_images_count(self, page_without_pril: int) -> int:
         """Считает изображения, распознанные на страницах без приложения."""
-        return sum(len(pictures) for page_no, pictures in self.pictures_by_page.items() if 1 <= page_no <= page_without_pril)
+        return sum(
+            len(pictures) for page_no, pictures in self.pictures_by_page.items() if 1 <= page_no <= page_without_pril
+        )
 
     def page_height(self, page_without_pril: int) -> float:
         """
