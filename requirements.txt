@@ -39,4 +39,4 @@ scipy~=1.11.1
 urllib3~=2.0.3
 werkzeug==2.0.0
 
-docling>=2.0.0
+docling==2.152.0

@@ -1,71 +1,93 @@
-from docling.document_converter import DocumentConverter
+from functools import lru_cache
+from pathlib import Path
+
+from docling.datamodel.base_models import InputFormat
+from docling.datamodel.pipeline_options import PdfPipelineOptions
+from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling_core.types.doc import PictureItem
 
 from app.utils import convert_to
 
 
+@lru_cache(maxsize=1)
+def _get_converter() -> DocumentConverter:
+    options = PdfPipelineOptions(generate_parsed_pages=True)
+    return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
+
+
 class DoclingPdfManager:
-    def __init__(self, path_to_file, pdf_filepath):
+    def __init__(self, path_to_file: str | Path, pdf_filepath: str | Path | None) -> None:
 
         if not pdf_filepath:
             pdf_filepath = convert_to(path_to_file, target_format='pdf')
 
-        self.converter = DocumentConverter()
-        self.doc = self.converter.convert(pdf_filepath).document
+        conversion = _get_converter().convert(pdf_filepath)
+        self.doc = conversion.document
+        self._conversion_pages = conversion.pages
+
+        self.pictures_by_page: dict[int, list[PictureItem]] = {
+            page_no: [] for page_no in self.doc.pages
+        }
+
+        for picture in self.doc.pictures:
+            for page_no in {prov.page_no for prov in picture.prov}:
+                self.pictures_by_page[page_no].append(picture)
 
         self.pages = self.doc.pages
-        self.page_count = len(self.doc.pages)
-        self.text_on_page = self._build_text_on_page()
+        self.page_count_all = len(self.doc.pages)
+        self.text_on_page = self.get_text_on_page()
 
-    def _build_text_on_page(self):
-        text_by_page = {}
+    def get_text_on_page(self, start_page: int | None = None, end_page: int | None = None) -> dict[int, str]:
+        start = 1 if start_page is None else max(start_page, 1)
+        end = self.page_count_all if end_page is None else min(end_page, self.page_count_all)
+        return {index: self.doc.export_to_text(page_no=index) for index in range(start, end + 1)}
 
-        for item in self.doc.texts:
-            if not item.prov:
+    def get_uri_pages(self, start_page: int | None = None, end_page: int | None = None) -> dict[str, list[int]]:
+        start = 1 if start_page is None else max(start_page, 1)
+        end = self.page_count_all if end_page is None else min(end_page, self.page_count_all)
+        uri_pages = {}
+        for page in self._conversion_pages:
+            page_no = page.page_no
+            if not start <= page_no <= end or page.parsed_page is None:
                 continue
-            page_no = item.prov[0].page_no
-            if page_no not in text_by_page:
-                text_by_page[page_no] = []
-            text_by_page[page_no].append(item.text)
+            for link in page.parsed_page.hyperlinks:
+                if link.uri:
+                    pages = uri_pages.setdefault(str(link.uri), [])
+                    if page_no not in pages:
+                        pages.append(page_no)
+        return uri_pages
 
-        return {page: "\n".join(texts) for page, texts in text_by_page.items()}
+    def get_image_num(self) -> int:
+        return len({id(picture) for pictures in self.pictures_by_page.values() for picture in pictures})
 
-    def get_text_on_page(self, start_page=None, end_page=None):
-        start_page = start_page or 1
-        end_page = end_page or (self.page_count + 1)
-
-        result = {}
-        for page_num in range(start_page, end_page):
-            result[page_num] = self.text_on_page.get(page_num, "")
-        return result
-
-    def get_image_num(self):
-        return len(self.doc.pictures)
-
-    def page_images(self, page_without_pril):
+    def page_images(self, page_without_pril: int) -> float:
         total_height = 0
-        for item in self.doc.pictures:
-            if not item.prov:
+        for page_no, pictures in self.pictures_by_page.items():
+            if not 1 <= page_no <= page_without_pril:
                 continue
-            for prov in item.prov:
-                if prov.page_no <= page_without_pril and prov.bbox:
-                    height = prov.bbox.b - prov.bbox.t
-                    if height > 0:
-                        total_height += height
+            for picture in pictures:
+                for prov in picture.prov:
+                    if prov.page_no == page_no and prov.bbox is not None:
+                        total_height += prov.bbox.height
 
         return total_height
 
-    def page_height(self, page_without_pril):
+    def page_images_count(self, page_without_pril: int) -> int:
+        """Считает изображения, распознанные на страницах без приложения."""
+        return sum(len(pictures) for page_no, pictures in self.pictures_by_page.items() if 1 <= page_no <= page_without_pril)
+
+    def page_height(self, page_without_pril: int) -> float:
         """
         Dont have bottom_margin and top_margin
         """
         first_page = self.doc.pages[1]
-        page_size = first_page.page_size
+        page_size = first_page.size
         height = page_size.height
 
         available_space = height * page_without_pril
         return available_space
 
-    def page_rows_text(self, page_num):
+    def page_rows_text(self, page_num: int) -> list[dict[str, str | float]]:
         result = []
 
         for item in self.doc.texts:

@@ -8,7 +8,6 @@ from app.main.reports.section_patterns import ABSTRACT_TITLE, REFERAT_TITLE
 
 from ..document_uploader import DocumentUploader
 from ..pdf_document.docling_pdf_manager import DoclingPdfManager
-from ..pdf_document.pdf_document_manager import PdfDocumentManager
 from ..section_patterns import APPENDIX_PAGE_PATTERN, CONTENTS_TITLE, LITERATURE_PATTERN
 from .core_properties import CoreProperties
 from .inline_shape import InlineShape

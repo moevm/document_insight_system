@@ -27,10 +27,11 @@ services:
       - FOWNER
     security_opt:
       - no-new-privileges:true
-    command: ["/bin/sh", "./scripts/init_volumes.sh", "/usr/src/project/files", "/etc/db"]
+    command: ["/bin/sh", "./scripts/init_volumes.sh", "/usr/src/project/files", "/etc/db", "/home/app/.cache"]
     volumes:
       - files:/usr/src/project/files
       - flower_data:/etc/db
+      - docling_cache:/home/app/.cache
 
   web:
     build:
@@ -100,6 +101,7 @@ services:
         condition: service_healthy
     volumes:
       - files:/usr/src/project/files/
+      - docling_cache:/home/app/.cache
       - "/etc/timezone:/etc/timezone:ro"
       - "/etc/localtime:/etc/localtime:ro"
     cpuset: ${CONTAINER_CPU:-0-1}
@@ -161,6 +163,7 @@ services:
     cpuset: ${CONTAINER_CPU:-0-1}
 
 volumes:
+  docling_cache:
   flower_data:
   files:
   redis_data:
