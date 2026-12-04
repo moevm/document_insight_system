@@ -237,15 +237,17 @@ class DocxUploader(DocumentUploader):
                     self.literature_header = header
         return self.literature_header
 
+    def iter_paragraphs(self):
+        """Yield body paragraphs in document order, including paragraphs in tables."""
+        for element in self.file.element.body.iter(qn('w:p')):
+            yield docx.text.paragraph.Paragraph(element, self.file)
+
     # Parses styles once; subsequent calls have no effect, since the file itself shouldn't change
     def parse_effective_styles(self):
         if self.styled_paragraphs:
             return
         numbering = WordNumbering(self.file)
-        layouts = {
-            element: numbering.paragraph(docx.text.paragraph.Paragraph(element, self.file))[0]
-            for element in self.file.element.body.iter(qn('w:p'))
-        }
+        layouts = {paragraph._p: numbering.paragraph(paragraph)[0] for paragraph in self.iter_paragraphs()}
         for par in self.file.paragraphs:
             layout = layouts[par._p]
             if not par.text.strip():
