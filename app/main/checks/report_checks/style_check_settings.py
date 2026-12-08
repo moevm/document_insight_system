@@ -37,7 +37,6 @@ class StyleCheckSettings:
         'железо',
         'исходники',
         'картинка',
-        'консольное',
         'конфиг',
         'кусок',
         'либа',
@@ -64,11 +63,8 @@ class StyleCheckSettings:
         'фидбек',
         'дедлайн',
         'дэдлайн',
-        'оптимально',
         'надежный',
         'интуитивный',
-        'хороший',
-        'плохой',
         'идеальный',
         'быстро',
         'медленно',
@@ -94,7 +90,10 @@ class StyleCheckSettings:
         'тестирование',
         'опрос',
         'сюжет',
-    )  # TODO: list of "warning" words
+        'консольное',
+        'хороший',
+        'плохой'
+    )
     STD_MIN_LIT_REF = 1
     STD_MAX_LIT_REF = 1000  # just in case for future edit
     HEADER_1_STYLE = {
