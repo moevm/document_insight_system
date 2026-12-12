@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-from app.db.methods.image import update_image
+from app.db.methods.image import update_image_fields
 
 from ..base_check import BaseReportCriterion, answer
 
@@ -35,9 +35,11 @@ class ImageQualityCheck(BaseReportCriterion):
                         continue
 
                     self.find_params(img_cv)
-                    img.laplacian_score = self.laplacian_score
-                    img.entropy_score = self.entropy_score
-                    update_image(img)
+                    update_image_fields(
+                        img._id,
+                        laplacian_score=self.laplacian_score,
+                        entropy_score=self.entropy_score,
+                    )
 
                 if self.laplacian_score is None or self.entropy_score is None:
                     deny_list.append(f"Изображение с подписью '{img.caption}' не может быть обработано.<br>")

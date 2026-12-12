@@ -21,7 +21,7 @@ from app.celery_tasks.config import (
     CHECK_TASK_RETRY_COUNTDOWN,
     FILES_FOLDER,
 )
-from app.celery_tasks.tesseract import update_tesseract_criteria_result
+from app.celery_tasks.tesseract import finish_check_if_ready
 from app.db.methods import celery_check as celery_check_methods
 from app.db.methods import celery_tesseract as celery_tesseract_methods
 from app.db.methods import check as check_methods
@@ -56,6 +56,7 @@ def at_start(sender, **k):
 def create_task(self, check_info):
     check_obj = Check(check_info)
     check_id = str(check_obj._id)
+    celery_check_methods.add_celery_task(self.request.id, check_obj._id)
     # get check files filepath
     original_filepath = join(FILES_FOLDER, f"{check_id}.{check_obj.filename.rsplit('.', 1)[-1]}")
     pdf_filepath = join(FILES_FOLDER, f"{check_id}.pdf")
@@ -85,14 +86,13 @@ def create_task(self, check_info):
                 chapters, parsed, document_type
             )
             parsed_text_methods.save_parsed_text(check_id, parsed_text, document_id)
-            if celery_tesseract_methods.get_celery_tesseract_task_status_by_check(check_id):
-                update_tesseract_criteria_result(updated_check)
             current_check_stage.set("persist")
             logger.info("Пайплайн проверки: критерии завершены, сохранение результата")
-            updated_check.is_ended = True
+            updated_check.is_ended = not bool(celery_tesseract_methods.get_celery_tesseract_task_by_check(check_id))
             updated_check.is_failed = False
-            check_methods.update_check(updated_check)  # save to db
+            check_methods.update_check_result(updated_check)
             celery_check_methods.mark_celery_task_as_finished(self.request.id)
+            finish_check_if_ready(check_id)
             remove_uploaded_files = True
             return updated_check.pack(to_str=True)
         except Exception as e:
@@ -106,7 +106,7 @@ def create_task(self, check_info):
                 updated_check = Check(check_info)
                 updated_check.is_failed = True
                 updated_check.is_ended = True
-                check_methods.update_check(updated_check)  # save to db
+                check_methods.update_check_result(updated_check)
                 remove_uploaded_files = True
                 return 'Not OK, error: {}'.format(e)
             logger.error(f"\tПри обработке произошла ошибка: {e}. Попытка повторного запуска", exc_info=True)

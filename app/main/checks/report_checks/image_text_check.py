@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from ..base_check import BaseReportCriterion, answer
 
 
@@ -24,22 +26,26 @@ class ImageTextCheck(BaseReportCriterion):
         self.max_text_density = max_text_density
 
     def check(self):
-        from app.celery_tasks.tesseract import callback_task, tesseract_recognize
+        from app.celery_tasks.tesseract import tesseract_recognize, add_tesseract_result
         from app.db.methods.celery_tesseract import add_celery_tesseract_task
 
         if self.images:
             check_id = self.images[0].active_check_id
-            tesseract_task = tesseract_recognize.apply_async(
-                args=[
-                    check_id,
-                    self.symbols_set,
-                    self.max_symbols_percentage,
-                    self.max_text_density,
-                ],
-                link=callback_task.si(check_id),
-                link_error=callback_task.si(check_id),
-            )
-            add_celery_tesseract_task(tesseract_task.id, check_id)
+            tesseract_task_id = str(uuid4())
+            add_celery_tesseract_task(tesseract_task_id, check_id, self.id)
+            try:
+                tesseract_recognize.apply_async(
+                    args=[
+                        check_id,
+                        self.symbols_set,
+                        self.max_symbols_percentage,
+                        self.max_text_density,
+                    ],
+                    task_id=tesseract_task_id,
+                )
+            except Exception:
+                add_tesseract_result(check_id, [['Не удалось запустить распознавание текста на изображениях'], 0])
+                raise
             return answer(True, 'Изображения проверяются!')
         else:
             return answer(True, 'Изображения не найдены!')

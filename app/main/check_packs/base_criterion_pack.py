@@ -51,7 +51,14 @@ class BaseCriterionPack:
             if criterion.warning:
                 criterion_check_result['verdict'] = [WARNING_CHECK_FAILED_MSG] + list(criterion_check_result['verdict'])
                 criterion_check_result['warning'] = True
-            result.append(dict(id=criterion.id, name=criterion.name, **criterion_check_result))
+            result.append(
+                dict(
+                    id=criterion.id,
+                    name=criterion.name,
+                    priority=criterion.priority,
+                    **criterion_check_result,
+                )
+            )
         if failed_priority_check:  # if priority criterion is failed -> check is failed
             return result, 0, False
         score = self.calc_score(result)

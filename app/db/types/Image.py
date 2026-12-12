@@ -2,7 +2,7 @@ from pymodm import MongoModel, fields
 
 
 class Image(MongoModel):
-    check_id = fields.ListField(field=fields.CharField(), default=list)
+    check_ids = fields.ListField(field=fields.ObjectIdField(), default=list)
     document_id = fields.CharField(blank=True)
     caption = fields.CharField(default='')
     image_data = fields.BinaryField(blank=True)
@@ -21,7 +21,7 @@ class Image(MongoModel):
 
     @active_check_id.setter
     def active_check_id(self, check_id):
-        self._active_check_id = str(check_id)
+        self._active_check_id = check_id
 
     class Meta:
         collection_name = 'images'

@@ -100,10 +100,10 @@ def _attach_image(section, image, page):
     if caption and caption in section['text'] and image._id not in section['images']:
         section['images'].append(image._id)
     if caption and not image.page and caption[:CAPTION_PREFIX_LENGTH] in section['text']:
-        from app.db.methods.image import update_image
+        from app.db.methods.image import update_image_fields
 
         image.page = page
-        update_image(image)
+        update_image_fields(image.pk, page=image.page)
 
 
 def attach_pages_and_images_to_sections(sections, document, document_type):

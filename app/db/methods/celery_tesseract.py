@@ -1,13 +1,21 @@
 from datetime import datetime
 
+import pymongo
+from bson import ObjectId
+
 from app.db.db_main import get_celery_tesseract_collection
 
 celery_tesseract_collection = get_celery_tesseract_collection()
 
 
-def add_celery_tesseract_task(celery_tesseract_task_id, check_id):
+def add_celery_tesseract_task(celery_tesseract_task_id, check_id, criterion_id):
     return celery_tesseract_collection.insert_one(
-        {'celery_tesseract_task_id': celery_tesseract_task_id, 'check_id': check_id, 'started_at': datetime.now()}
+        {
+            'celery_tesseract_task_id': celery_tesseract_task_id,
+            'check_id': ObjectId(check_id),
+            'criterion_id': criterion_id,
+            'started_at': datetime.now(),
+        }
     ).inserted_id
 
 
@@ -16,7 +24,9 @@ def get_celery_tesseract_task(celery_tesseract_task_id):
 
 
 def get_celery_tesseract_task_by_check(check_id):
-    return celery_tesseract_collection.find_one({'check_id': str(check_id)})
+    return celery_tesseract_collection.find_one(
+        {'check_id': ObjectId(check_id)}, sort=[('started_at', pymongo.DESCENDING)]
+    )
 
 
 def get_celery_tesseract_task_status_by_check(check_id):
@@ -33,7 +43,7 @@ def mark_celery_tesseract_task_as_finished_by_check(check_id, tesseract_result, 
     if finished_time is None:
         finished_time = datetime.now()
     return celery_tesseract_collection.update_one(
-        {'check_id': check_id},
+        {'_id': celery_tesseract_task['_id'], 'finished_at': {'$exists': False}},
         {
             '$set': {
                 'finished_at': finished_time,

@@ -347,14 +347,14 @@ class DocxUploader(DocumentUploader):
                     if image_info is None:
                         continue
                     save_image_to_db(
-                        check_id,
+                        [check_id],
                         image_info.data,
                         self._find_image_caption(i),
                         image_info.size,
                         document_id=document_id,
                     )
 
-            self.images = get_images_by_check_id(check_id)
+            self.images = get_images_by_check_id([check_id])
 
 
 def main(args):
