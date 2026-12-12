@@ -922,6 +922,7 @@ numpy==1.26.4 \
     --hash=sha256:ffa75af20b44f8dba823498024771d5ac50620e6915abac414251bd971b4529f
     # via
     #   -r requirements.txt
+    #   opencv-python-headless
     #   pandas
     #   scipy
 oauthlib==3.1.1 \
@@ -931,12 +932,22 @@ oauthlib==3.1.1 \
     #   -r requirements.txt
     #   lti
     #   requests-oauthlib
+opencv-python-headless==4.5.5.64 \
+    --hash=sha256:3f330468c29882dbbec5af25695c5e575572c6b855cb0f9fe53e14116fd46bfc \
+    --hash=sha256:4bdf982574bf2fefc5f82c86df7cb42e56ad627874c7c0f4d94ecf4ae8885304 \
+    --hash=sha256:567a54c1919bcf5b3d20a9830e3c511e57134de8def286ce137c3544a892f98c \
+    --hash=sha256:62e31878641a8f96e773118d1eea9f34bdda87c9990a0faab04ebaafb5ae015c \
+    --hash=sha256:a60e9ff48854ec37be391e19dd634883cc26c2f0f814e5325b3deca33420912c \
+    --hash=sha256:c3c2dda44d601757a508b07d628537c49f31223ad4edd0f747a70d4c852a7b98 \
+    --hash=sha256:ca4f013fa958f60fb2327fe87e6127c1ac0ab536890b1d4b00847f417b7af1ba
+    # via -r requirements.txt
 packaging==26.3 \
     --hash=sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79 \
     --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
     # via
     #   kombu
     #   language-tool-python
+    #   pytesseract
     #   pytest
 pandas==3.0.0 \
     --hash=sha256:0192fee1f1a8e743b464a6607858ee4b071deb0b118eb143d71c2a1d170996d5 \
@@ -1081,6 +1092,7 @@ pillow==12.3.0 \
     --hash=sha256:fe3cca2e4e8a592be0f269a1ca4835c25199d9f3ce815c8491048f785b0a0198 \
     --hash=sha256:ffd0c5368496f41b0944be820fcb7a838aa6e623d250b01acf2643939c3f99d7
     # via
+    #   pytesseract
     #   python-pptx
     #   weasyprint
 pluggy==1.7.0 \
@@ -1220,6 +1232,10 @@ pyphen==0.18.1 \
     --hash=sha256:0aa9051e15928cecadd4c632cea0258ba57215b2a197a39baa46abcdb0f47e84 \
     --hash=sha256:dbae6fbbe4f01cb206108b43573d857c67107be9d0e38eb1b08d6fa2210634a7
     # via weasyprint
+pytesseract==0.3.10 \
+    --hash=sha256:8f22cc98f765bf13517ead0c70effedb46c153540d25783e04014f28b55a5fc6 \
+    --hash=sha256:f1c3a8b0f07fd01a1085d451f5b8315be6eec1d5577a6796d46dc7a62bd4120f
+    # via -r requirements.txt
 pytest==7.1.3 \
     --hash=sha256:1377bda3466d70b55e3f5cecfa55bb7cfcf219c7964629b967c37cf0bda818b7 \
     --hash=sha256:4f365fec2dff9c1162f834d9f18af1ba13062db0c708bf7b946f8a5c76180c39

@@ -133,6 +133,31 @@ services:
         condition: service_healthy
     cpuset: ${CONTAINER_CPU:-0-1}
 
+  tesseract_worker:
+    image: dis:worker-image-${IMAGE_VERSION:?Run make sync-version to derive IMAGE_VERSION from package.json}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    restart: always
+    command: celery --app=app.celery_tasks.tesseract.celery worker -n tesseract@worker -Q tesseract-queue --loglevel=info
+    environment:
+      - CELERY_BROKER_URL=${REDIS_URL}
+      - CELERY_RESULT_BACKEND=${REDIS_URL}
+    depends_on:
+      volumes-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - "/etc/timezone:/etc/timezone:ro"
+      - "/etc/localtime:/etc/localtime:ro"
+    cpuset: ${CONTAINER_CPU:-0-1}
+    mem_limit: ${WORKER_MEMORY:-1G}
+
   redis:
     image: redis:6-alpine
     restart: always
