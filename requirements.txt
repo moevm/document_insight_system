@@ -23,6 +23,7 @@ pandas==3.0.0
 PyMuPDF==1.26.6
 PyPDF2~=3.0.1
 pymongo==3.11.1
+pymodm==0.4.3
 pymorphy3==2.0.6
 pytest~=7.1.2
 python-docx==0.8.11
