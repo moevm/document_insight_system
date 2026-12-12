@@ -1,6 +1,5 @@
 import logging
 import os
-import tempfile
 
 from main.presentations import PresentationPPTX
 from main.reports.docx_uploader import DocxUploader
@@ -58,11 +57,3 @@ def parse(filepath, pdf_filepath, check_id=None, document_id=None):
     except Exception as err:
         logger.error(err, exc_info=True)
         return None
-
-
-def save_to_temp_file(file):
-    temp_file = tempfile.NamedTemporaryFile(delete=False)
-    temp_file.write(file.read())
-    temp_file.close()
-    file.seek(0)
-    return temp_file.name

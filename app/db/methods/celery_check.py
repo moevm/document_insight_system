@@ -3,9 +3,6 @@ from datetime import datetime
 import pymongo
 
 from app.db.db_main import get_celery_check_collection
-from app.db.methods.client import get_db
-
-db = get_db()
 
 celery_check_collection = get_celery_check_collection()  # collection for mapping celery_task to check
 
