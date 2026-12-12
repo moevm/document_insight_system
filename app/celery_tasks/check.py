@@ -66,15 +66,24 @@ def create_task(self, check_info):
             current_check_stage.set("parse")
             logger.info("Пайплайн проверки: начало парсинга файла")
             document_id = parsed_text_methods.get_or_create_parsed_text_id(check_info['filename'])
+            document_type = parse_file.get_file_metadata(check_info['filename'])
             parsed = parse(original_filepath, pdf_filepath, check_id, document_id)
-            parsed.make_chapters(check_obj.file_type['report_type'])
-            parsed.make_headers(check_obj.file_type['report_type'])
-            chapters = parse_file.chapters_to_sections(parsed)
+            chapters = []
+            if parsed is not None:
+                if document_type == 'document':
+                    parsed.make_chapters(check_obj.file_type['report_type'])
+                chapters = parse_file.chapters_to_sections(parsed, document_type)
             current_check_stage.set("check")
             logger.info("Пайплайн проверки: парсинг завершён, запуск критериев")
             updated_check = check(parsed, check_obj)
-            parsed_text = ParsedText(filename=check_info['filename'])
-            parsed_text.parsed_chapters = parse_file.attach_pages_and_images_to_sections(chapters, parsed)
+            parsed_text = ParsedText(
+                filename=check_info['filename'],
+                document_type=document_type,
+                source_check_id=check_obj._id,
+            )
+            parsed_text.parsed_chapters = parse_file.attach_pages_and_images_to_sections(
+                chapters, parsed, document_type
+            )
             parsed_text_methods.save_parsed_text(check_id, parsed_text, document_id)
             if celery_tesseract_methods.get_celery_tesseract_task_status_by_check(check_id):
                 update_tesseract_criteria_result(updated_check)

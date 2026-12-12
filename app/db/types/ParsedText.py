@@ -13,6 +13,8 @@ class ParsedChapter(EmbeddedMongoModel):
 
 class ParsedText(MongoModel):
     filename = fields.CharField()
+    document_type = fields.CharField(blank=True)
+    source_check_id = fields.ObjectIdField(blank=True)
     parsed_chapters = fields.EmbeddedDocumentListField(ParsedChapter, default=list)
 
     class Meta:
