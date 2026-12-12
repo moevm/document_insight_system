@@ -65,7 +65,7 @@ def create_task(self, check_info):
         try:
             current_check_stage.set("parse")
             logger.info("Пайплайн проверки: начало парсинга файла")
-            parsed = parse(original_filepath, pdf_filepath)
+            parsed = parse(original_filepath, pdf_filepath, check_id)
             current_check_stage.set("check")
             logger.info("Пайплайн проверки: парсинг завершён, запуск критериев")
             updated_check = check(parsed, check_obj)
