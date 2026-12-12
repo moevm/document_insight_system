@@ -36,7 +36,7 @@ class PresentationPPTX(PresentationBasic):
                 )
         return None
 
-    def extract_images_with_captions(self, check_id):
+    def extract_images_with_captions(self, check_id, document_id=None):
         from app.db.methods.image import get_images_by_check_id, save_image_to_db
 
         self.check_id = str(check_id)
@@ -51,5 +51,6 @@ class PresentationPPTX(PresentationBasic):
                         image.data,
                         image.caption,
                         image.size,
+                        document_id=document_id,
                     )
         self.images = get_images_by_check_id([check_id])
