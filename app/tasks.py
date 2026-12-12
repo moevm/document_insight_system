@@ -9,12 +9,15 @@ from check_log_context import check_log_context, current_check_stage
 from db.types.Check import Check
 from main.checker import check
 from main.parser import parse
+from main.reports.parse_file import parse_file
 from passback_grades import run_passback
 from root_logger import get_root_logger
 
 from app.db.methods import celery_check as celery_check_methods
 from app.db.methods import check as check_methods
 from app.db.methods import file as file_methods
+from app.db.methods import parsed_text as parsed_text_methods
+from app.db.types.ParsedText import ParsedText
 
 config = ConfigParser()
 config.read('app/config.ini')
@@ -65,10 +68,26 @@ def create_task(self, check_info):
         try:
             current_check_stage.set("parse")
             logger.info("Пайплайн проверки: начало парсинга файла")
-            parsed = parse(original_filepath, pdf_filepath, check_id)
+            document_id = parsed_text_methods.get_or_create_parsed_text_id(check_info['filename'])
+            document_type = parse_file.get_file_metadata(check_info['filename'])
+            parsed = parse(original_filepath, pdf_filepath, check_id, document_id)
+            chapters = []
+            if parsed is not None:
+                if document_type == 'document':
+                    parsed.make_chapters(check_obj.file_type['report_type'])
+                chapters = parse_file.chapters_to_sections(parsed, document_type)
             current_check_stage.set("check")
             logger.info("Пайплайн проверки: парсинг завершён, запуск критериев")
             updated_check = check(parsed, check_obj)
+            parsed_text = ParsedText(
+                filename=check_info['filename'],
+                document_type=document_type,
+                source_check_id=check_obj._id,
+            )
+            parsed_text.parsed_chapters = parse_file.attach_pages_and_images_to_sections(
+                chapters, parsed, document_type
+            )
+            parsed_text_methods.save_parsed_text(check_id, parsed_text, document_id)
             current_check_stage.set("persist")
             logger.info("Пайплайн проверки: критерии завершены, сохранение результата")
             updated_check.is_ended = True
