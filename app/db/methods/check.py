@@ -24,12 +24,141 @@ def update_check(check):
     return bool(checks_collection.find_one_and_replace({'_id': check._id}, check.pack()))
 
 
+def update_check_result(check):
+    result_fields = ('enabled_checks', 'score', 'is_passed', 'is_passbacked', 'is_failed', 'is_ended')
+    packed_check = check.pack()
+    return checks_collection.update_one(
+        {'_id': check._id},
+        {'$set': {field: packed_check[field] for field in result_fields if field in packed_check}},
+    )
+
+
 def get_check(checks_id):
     checks = checks_collection.find_one({'_id': checks_id})
     if checks is not None:
         return Check(checks)
     else:
         return None
+
+
+def _scored_criteria_expr():
+    return {
+        '$filter': {
+            'input': '$enabled_checks',
+            'as': 'criterion',
+            'cond': {'$ne': [{'$ifNull': ['$$criterion.warning', False]}, True]},
+        }
+    }
+
+
+def _avg_score_expr():
+    criteria = _scored_criteria_expr()
+    return {
+        '$let': {
+            'vars': {'criteria': criteria},
+            'in': {
+                '$cond': [
+                    {'$gt': [{'$size': '$$criteria'}, 0]},
+                    {
+                        '$round': [
+                            {
+                                '$divide': [
+                                    {
+                                        '$reduce': {
+                                            'input': '$$criteria',
+                                            'initialValue': 0,
+                                            'in': {'$add': ['$$value', '$$this.score']},
+                                        }
+                                    },
+                                    {'$size': '$$criteria'},
+                                ]
+                            },
+                            3,
+                        ]
+                    },
+                    0,
+                ]
+            },
+        }
+    }
+
+
+def _has_failed_priority_expr():
+    return {
+        '$anyElementTrue': [
+            {
+                '$map': {
+                    'input': '$enabled_checks',
+                    'as': 'criterion',
+                    'in': {
+                        '$and': [
+                            {'$eq': [{'$ifNull': ['$$criterion.priority', False]}, True]},
+                            {'$eq': ['$$criterion.score', 0]},
+                        ]
+                    },
+                }
+            }
+        ]
+    }
+
+
+def finish_check_with_tesseract_result(check_id, criterion_id, tesseract_result, min_score):
+    verdict, tesseract_score = tesseract_result
+    check_filter = {
+        '_id': check_id,
+        'is_ended': False,
+        'is_failed': {'$ne': True},
+        'enabled_checks.id': criterion_id,
+    }
+
+    return checks_collection.update_one(
+        check_filter,
+        [
+            {
+                '$set': {
+                    'enabled_checks': {
+                        '$map': {
+                            'input': '$enabled_checks',
+                            'as': 'criterion',
+                            'in': {
+                                '$cond': [
+                                    {'$eq': ['$$criterion.id', criterion_id]},
+                                    {
+                                        '$mergeObjects': [
+                                            '$$criterion',
+                                            {
+                                                'verdict': {'$literal': verdict},
+                                                'score': {'$literal': tesseract_score},
+                                            },
+                                        ]
+                                    },
+                                    '$$criterion',
+                                ]
+                            },
+                        }
+                    }
+                }
+            },
+            {
+                '$set': {
+                    'score': {
+                        '$cond': [
+                            _has_failed_priority_expr(),
+                            0,
+                            _avg_score_expr(),
+                        ]
+                    },
+                    'is_passed': {
+                        '$and': [
+                            {'$not': [_has_failed_priority_expr()]},
+                            {'$gte': [_avg_score_expr(), min_score]},
+                        ]
+                    },
+                    'is_ended': True,
+                }
+            },
+        ],
+    )
 
 
 def get_unpassed_checks():

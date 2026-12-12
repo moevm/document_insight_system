@@ -1,14 +1,18 @@
 from datetime import datetime
 
+import pymongo
+
 from app.db.db_main import get_celery_check_collection
 
 celery_check_collection = get_celery_check_collection()  # collection for mapping celery_task to check
 
 
 def add_celery_task(celery_task_id, check_id):
-    return celery_check_collection.insert_one(
-        {'celery_task_id': celery_task_id, 'check_id': check_id, 'started_at': datetime.now()}
-    ).inserted_id
+    return celery_check_collection.update_one(
+        {'celery_task_id': celery_task_id},
+        {'$setOnInsert': {'check_id': check_id, 'started_at': datetime.now()}},
+        upsert=True,
+    )
 
 
 def mark_celery_task_as_finished(celery_task_id, finished_time=None):
@@ -47,3 +51,15 @@ def get_average_processing_time(min_time=15.0):
 
 def get_celery_task(celery_task_id):
     return celery_check_collection.find_one({'celery_task_id': celery_task_id})
+
+
+def get_celery_task_by_check(check_id):
+    return celery_check_collection.find_one(
+        {'check_id': check_id},
+        sort=[('started_at', pymongo.DESCENDING)],
+    )
+
+
+def get_celery_task_status_by_check(check_id):
+    celery_task = get_celery_task_by_check(check_id)
+    return bool(celery_task and 'finished_at' in celery_task)
