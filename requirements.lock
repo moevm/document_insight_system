@@ -1130,6 +1130,11 @@ pydyf==0.13.0 \
     --hash=sha256:3c1bd536c7161d9f472b82a8aaa27d3359a9058ec12de15302d92b3690dae7f5 \
     --hash=sha256:85b28a3af8c35e6fe1415f2b3f1d6851cb3b52f53592c2cda4db9a00a8979677
     # via weasyprint
+pymodm==0.4.3 \
+    --hash=sha256:697b23d93695fdbaccc995912aecb203d1f1d8f8bff7ad90a9180f6a2986d084 \
+    --hash=sha256:98e790bb457a7faf4e0aca71ff8a13d584eb6d9075db98202c8f1ce334675e55 \
+    --hash=sha256:b9fc352dabca1c10bc9342167ab322ce2898b68a79c42e19f0baa7d5b7578ea1
+    # via -r requirements.txt
 pymongo==3.11.1 \
     --hash=sha256:00f6c32f86a5bd1cbefcc0a27ea06565628de3bb2e6786d3f0dce0330e70c958 \
     --hash=sha256:016e8162b57e2a45cb8d2356f39795ccff2ee65fd79fe078de4f9aa78ef1994b \
@@ -1194,7 +1199,9 @@ pymongo==3.11.1 \
     --hash=sha256:f1ee136a8648cd76b44afdff99096823e68be90d02188d30e2ccd00b58e9b353 \
     --hash=sha256:f648d58915eb339329741296599fb25bc2a76474e64bdfeae4423ae83b312fb8 \
     --hash=sha256:fd09c310c54c6861e1488fcd30ceffa5dcd6c2dfe9f8409f47a8266fdc698547
-    # via -r requirements.txt
+    # via
+    #   -r requirements.txt
+    #   pymodm
 pymorphy3==2.0.6 \
     --hash=sha256:0254317c02ce3ea17e080b7fc9d675e44662b3a5296bae68605b7a41d25b36c3 \
     --hash=sha256:1603df3bc9e116967c990607f5b97d42fb1c572d6839b851af3501e51d7f5493
