@@ -64,8 +64,7 @@ def _markdown_to_sections(document):
     current_section = None
     for paragraph in getattr(document, 'styled_paragraphs', []):
         text = _plain_text(paragraph.get('text', ''))
-        runs = paragraph.get('runs', [])
-        style = runs[0].get('style', '') if runs else ''
+        style = paragraph.get('style_name', '')
         if 'heading' in style:
             current_section = _new_section(text)
             sections.append(current_section)

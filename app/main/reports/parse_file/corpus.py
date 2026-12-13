@@ -4,7 +4,6 @@ from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
 from bson import ObjectId
-
 from main.parser import parse
 from main.reports.parse_file import parse_file
 
