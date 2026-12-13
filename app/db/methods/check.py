@@ -79,6 +79,34 @@ def get_latest_check_cursor(filter=None, limit=10, offset=0, sort=None, order=No
     return result['rows'], result['count'][0]['total'] if result['count'] else 0
 
 
+def get_latest_checks_by_filename(criteria=None, check_types=None, check_id_range=None):
+    check_types = check_types or ['report', 'pres']
+    match = {
+        'file_type.type': {'$in': check_types},
+        'filename': {'$ne': ''},
+        'is_failed': {'$ne': True},
+        'is_ended': {'$ne': False},
+    }
+    if check_id_range:
+        match['_id'] = check_id_range
+    if criteria:
+        if isinstance(criteria, str):
+            criteria = [criteria]
+        match['criteria'] = {'$in': list(criteria)}
+    return checks_collection.aggregate(
+        [
+            {'$match': match},
+            {'$sort': {'filename': 1, '_id': -1}},
+            {'$group': {'_id': '$filename', 'check': {'$first': '$$ROOT'}}},
+            {'$replaceRoot': {'newRoot': '$check'}},
+        ]
+    )
+
+
+def get_latest_report_checks_by_filename():
+    return get_latest_checks_by_filename(check_types=['report'])
+
+
 def get_checks(filter=None, latest=None, limit=10, offset=0, sort=None, order=None):
     filter = filter or {}
     if latest:

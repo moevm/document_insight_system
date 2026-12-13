@@ -87,7 +87,7 @@ services:
       - no-new-privileges:true
     init: true
     restart: always
-    command: celery --app=app.tasks.celery worker -n celery@worker --beat --schedule=/home/app/celerybeat-schedule -Q ${CELERY_QUERIES} --loglevel=info
+    command: celery --app=app.celery_tasks.check.celery worker -n celery@worker --beat --schedule=/home/app/celerybeat-schedule -Q ${CELERY_QUERIES} --loglevel=info
     environment:
       - CELERY_BROKER_URL=${REDIS_URL}
       - CELERY_RESULT_BACKEND=${REDIS_URL}
