@@ -18,6 +18,9 @@ RUN apt-get update \
         libreoffice-impress \
         default-jre \
         libreoffice-java-common \
+        tesseract-ocr \
+        tesseract-ocr-eng \
+        tesseract-ocr-rus \
     && sed -i '/^# en_US.UTF-8 UTF-8/s/^# //' /etc/locale.gen \
     && locale-gen en_US.UTF-8 \
     && rm -rf /var/lib/apt/lists/*

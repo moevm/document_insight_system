@@ -28,6 +28,7 @@ BASE_PRES_CRITERION = [
 ]
 BASE_REPORT_CRITERION = [
     ["simple_check"],
+    ["image_text_check"],
     ["banned_words_in_literature"],
     ["page_counter"],
     ["image_share_check"],

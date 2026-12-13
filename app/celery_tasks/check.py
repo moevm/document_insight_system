@@ -12,7 +12,9 @@ from main.parser import parse
 from passback_grades import run_passback
 from root_logger import get_root_logger
 
+from app.celery_tasks.tesseract import finish_check_if_ready
 from app.db.methods import celery_check as celery_check_methods
+from app.db.methods import celery_tesseract as celery_tesseract_methods
 from app.db.methods import check as check_methods
 from app.db.methods import file as file_methods
 
@@ -22,7 +24,7 @@ config.read('app/config.ini')
 TASK_RETRY_COUNTDOWN = 60  # default = 3 * 60
 MAX_TASK_RETRIES = 3
 
-log_conf = join(dirname(__file__), 'logging.conf')
+log_conf = join(dirname(dirname(__file__)), 'logging.conf')
 if os.path.isfile(log_conf):
     logging.config.fileConfig(log_conf, disable_existing_loggers=False)
 
@@ -63,6 +65,7 @@ def create_task(self, check_info):
         paths = (original_filepath, pdf_filepath)
         remove_uploaded_files = False
         try:
+            celery_check_methods.add_celery_task(self.request.id, check_obj._id)
             current_check_stage.set("parse")
             logger.info("Пайплайн проверки: начало парсинга файла")
             parsed = parse(original_filepath, pdf_filepath, check_id)
@@ -71,10 +74,11 @@ def create_task(self, check_info):
             updated_check = check(parsed, check_obj)
             current_check_stage.set("persist")
             logger.info("Пайплайн проверки: критерии завершены, сохранение результата")
-            updated_check.is_ended = True
+            updated_check.is_ended = not bool(celery_tesseract_methods.get_celery_tesseract_task_by_check(check_id))
             updated_check.is_failed = False
-            check_methods.update_check(updated_check)  # save to db
+            check_methods.update_check_result(updated_check)
             celery_check_methods.mark_celery_task_as_finished(self.request.id)
+            finish_check_if_ready(check_id)
             remove_uploaded_files = True
             return updated_check.pack(to_str=True)
         except Exception as e:
@@ -88,7 +92,7 @@ def create_task(self, check_info):
                 updated_check = Check(check_info)
                 updated_check.is_failed = True
                 updated_check.is_ended = True
-                check_methods.update_check(updated_check)  # save to db
+                check_methods.update_check_result(updated_check)
                 remove_uploaded_files = True
                 return 'Not OK, error: {}'.format(e)
             logger.error(f"\tПри обработке произошла ошибка: {e}. Попытка повторного запуска", exc_info=True)
