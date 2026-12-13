@@ -20,16 +20,26 @@ mock_check_result = (
 )
 
 
-def check(parsed_file, check_obj, pack_obj=None):
+def check(parsed_file, check_obj, pack_obj=None, normalized_text=None):
     if not pack_obj:
         pack_obj = get_criteria_pack(check_obj.criteria)
     if parsed_file:
         # parsed_file is not None
         filename = check_obj.filename
-        file_info = {'file': parsed_file, 'filename': filename, 'pdf_id': check_obj.conv_pdf_fs_id}
+        file_info = {
+            'file': parsed_file,
+            'filename': filename,
+            'pdf_id': check_obj.conv_pdf_fs_id,
+            'check_id': check_obj._id,
+        }
         pack = BaseCriterionPack(**pack_obj)
         pack.init(file_info)
-        result, score, is_passed = pack.check()
+        criterion_args = {}
+        if normalized_text is not None:
+            criterion_args['anti_plagiarism_check'] = {
+                'normalized_text': normalized_text,
+            }
+        result, score, is_passed = pack.check(criterion_args=criterion_args)
     else:
         result, score, is_passed = mock_check_result
 

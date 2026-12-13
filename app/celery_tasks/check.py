@@ -27,6 +27,8 @@ from app.db.methods import file as file_methods
 from app.db.methods import parsed_text as parsed_text_methods
 from app.db.types.Check import Check
 from app.db.types.ParsedText import ParsedText
+from app.plagiarism.config import PLAGIARISM_SOURCES_HEADER
+from app.plagiarism.preprocess import normalize
 
 logging_config = APP_DIR / "logging.conf"
 if logging_config.is_file():
@@ -67,21 +69,26 @@ def create_task(self, check_info):
             document_id = parsed_text_methods.get_or_create_parsed_text_id(check_info['filename'])
             document_type = parse_file.get_file_metadata(check_info['filename'])
             parsed = parse(original_filepath, pdf_filepath, check_id, document_id)
-            chapters = []
+            sections = []
             if parsed is not None:
                 if document_type == 'document':
                     parsed.make_chapters(check_obj.file_type['report_type'])
-                chapters = parse_file.chapters_to_sections(parsed, document_type)
+                sections = parse_file.chapters_to_sections(parsed, document_type)
+            normalized_text = normalize(' '.join(
+                section['text']
+                for section in sections
+                if PLAGIARISM_SOURCES_HEADER not in section['header'].lower()
+            ))
             current_check_stage.set("check")
             logger.info("Пайплайн проверки: парсинг завершён, запуск критериев")
-            updated_check = check(parsed, check_obj)
+            updated_check = check(parsed, check_obj, normalized_text=normalized_text)
             parsed_text = ParsedText(
                 filename=check_info['filename'],
                 document_type=document_type,
                 source_check_id=check_obj._id,
             )
             parsed_text.parsed_chapters = parse_file.attach_pages_and_images_to_sections(
-                chapters, parsed, document_type
+                sections, parsed, document_type
             )
             parsed_text_methods.save_parsed_text(check_id, parsed_text, document_id)
             current_check_stage.set("persist")

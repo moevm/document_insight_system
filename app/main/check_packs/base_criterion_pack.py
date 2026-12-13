@@ -27,13 +27,14 @@ class BaseCriterionPack:
         file_info['file_type'] = self.file_type
         self.criterions, errors = init_criterions(self.raw_criterions, file_info=file_info)
 
-    def check(self):
+    def check(self, criterion_args=None):
         result = []
         failed_priority_check = False
         for criterion in self.criterions:
             current_check_stage.set(criterion.id)
             try:
-                criterion_check_result = criterion.check()
+                arguments = (criterion_args or {}).get(criterion.id, {})
+                criterion_check_result = criterion.check(**arguments)
                 if (
                     not isinstance(criterion_check_result, dict)
                     or "score" not in criterion_check_result

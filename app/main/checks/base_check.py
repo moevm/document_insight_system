@@ -18,6 +18,7 @@ class BaseCriterion:
         self.file = file_info.get('file')
         self.filename = file_info.get('filename', '')
         self.pdf_id = file_info.get('pdf_id')
+        self.check_id = file_info.get('check_id')
         self.file_type = file_info.get('file_type')
 
     def check(self):
