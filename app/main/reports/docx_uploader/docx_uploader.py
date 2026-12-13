@@ -331,9 +331,7 @@ class DocxUploader(DocumentUploader):
         end_index = min(paragraph_index + 3, len(paragraphs))
         for index in range(paragraph_index, end_index):
             paragraph = paragraphs[index]
-            if index > paragraph_index and any(
-                GRAPHIC_XML_MARKER in run._element.xml for run in paragraph.runs
-            ):
+            if index > paragraph_index and any(GRAPHIC_XML_MARKER in run._element.xml for run in paragraph.runs):
                 break
             style_name = paragraph.style.name.lower()
             text = paragraph.text.strip()
