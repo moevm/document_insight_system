@@ -24,7 +24,7 @@ config.read('app/config.ini')
 TASK_RETRY_COUNTDOWN = 60  # default = 3 * 60
 MAX_TASK_RETRIES = 3
 
-log_conf = join(dirname(__file__), 'logging.conf')
+log_conf = join(dirname(dirname(__file__)), 'logging.conf')
 if os.path.isfile(log_conf):
     logging.config.fileConfig(log_conf, disable_existing_loggers=False)
 
