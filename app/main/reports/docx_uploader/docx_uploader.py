@@ -327,11 +327,16 @@ class DocxUploader(DocumentUploader):
         return None
 
     def _find_image_caption(self, paragraph_index):
-        for paragraph in self.file.paragraphs[paragraph_index + 1 :]:
+        paragraphs = self.file.paragraphs
+        end_index = min(paragraph_index + 3, len(paragraphs))
+        for index in range(paragraph_index, end_index):
+            paragraph = paragraphs[index]
+            if index > paragraph_index and any(
+                GRAPHIC_XML_MARKER in run._element.xml for run in paragraph.runs
+            ):
+                break
             style_name = paragraph.style.name.lower()
             text = paragraph.text.strip()
-            if any(GRAPHIC_XML_MARKER in run._element.xml for run in paragraph.runs):
-                break
             if text and style_name == IMAGE_CAPTION_STYLE and 'Рисунок' in text:
                 return text
         return DEFAULT_IMAGE_CAPTION
