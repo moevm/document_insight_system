@@ -161,16 +161,8 @@ class ReportHyperlinksCheck(BaseReportCriterion):
 
     def _pdf_uri_pages(self):
         """{url: [номера страниц]} по аннотациям ссылок в PDF-версии"""
-        pages = {}
         pdf = getattr(self.file, 'pdf_file', None)
-        if pdf is None:
-            return pages
-        for page_num in range(1, pdf.page_count_all + 1):
-            for link in pdf.pages[page_num - 1].get_links():
-                uri = link.get('uri')  # заполняется только для внешних URI-ссылок
-                if uri:
-                    pages.setdefault(uri, []).append(page_num)
-        return pages
+        return {} if pdf is None else pdf.get_uri_pages()
 
     def _forming_response(self, links):
         result_str = (

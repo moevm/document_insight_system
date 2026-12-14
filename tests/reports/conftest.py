@@ -37,8 +37,8 @@ def auto_patch_uploader(monkeypatch):
     pdf.get_image_num.return_value = 0
     pdf.page_images.return_value = 0
     pdf.page_height.return_value = 1000
-    monkeypatch.setattr(md_module, 'PdfDocumentManager', lambda *a, **k: pdf)
-    monkeypatch.setattr(legacy_md_module, 'PdfDocumentManager', lambda *a, **k: pdf)
+    monkeypatch.setattr(md_module, 'DoclingPdfManager', lambda *a, **k: pdf)
+    monkeypatch.setattr(legacy_md_module, 'DoclingPdfManager', lambda *a, **k: pdf)
 
     original_parse = MdUploader.parse
 
