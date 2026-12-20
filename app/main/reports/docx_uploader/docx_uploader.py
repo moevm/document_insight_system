@@ -164,14 +164,14 @@ class DocxUploader(DocumentUploader):
                 previous_page = 0
                 for header in headers:
                     for page, text in self.pdf_file.get_text_on_page(end_page=self.page_count).items():
-                        first_line = text.splitlines()[0].strip().lower() if text.splitlines() else ''
+                        head_lines = [line.strip().lower() for line in text.splitlines() if line.strip()][:2]
                         title_page = (
                             required_headers is None
                             and header['name'] == 'Титульный лист'
                             and page == 1
                             and header['key'] in ' '.join(text.lower().split())
                         )
-                        if page > previous_page and (title_page or header['key'] in first_line):
+                        if page > previous_page and any(title_page or header['key'] in line for line in head_lines):
                             header['marker'] = True
                             header['page'] = page
                             previous_page = page
