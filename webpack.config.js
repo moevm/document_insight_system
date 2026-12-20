@@ -30,7 +30,7 @@ module.exports = {
           vendor: {
             name: 'vendors',
             test: /node_modules/,
-            chunks: 'all',
+            chunks: 'initial',
             enforce: true
           }
         }

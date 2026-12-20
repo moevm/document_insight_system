@@ -1,7 +1,5 @@
 import { DataTable, badge } from './data_table';
 import '../styles/results.css';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfjsWorker from "pdfjs-dist/build/pdf.worker.entry";
 
 $(function(){
         if($("#stats_table").length > 0){
@@ -13,8 +11,6 @@ $(function(){
                 canvas,
                 ctx,
                 currentPage;
-            
-            pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
             
             const renderPage = num => {
                 pageIsRendering = true;
@@ -59,7 +55,7 @@ $(function(){
             };
             
             const showNextPage = () => {
-                if (pageNum >= pdfDoc.numPages) {
+                if (!pdfDoc || pageNum >= pdfDoc.numPages) {
                     return;
                 }
                 pageNum++;
@@ -93,13 +89,20 @@ $(function(){
                 ctx.textAlign = "center";
                 ctx.fillText("Конвертация файла в PDF...", canvas.width / 2, canvas.height / 2);
 
-                pdfjsLib
-                    .getDocument(href)
-                    .promise.then(pdfDoc_ => {
+                Promise.all([
+                    import('pdfjs-dist'),
+                    import('pdfjs-dist/build/pdf.worker.entry')
+                ])
+                    .then(([pdfjsLib]) => pdfjsLib.getDocument(href).promise)
+                    .then(pdfDoc_ => {
                         pdfDoc = pdfDoc_;
             
                         $('#page-count')[0].textContent = pdfDoc.numPages;
                         renderPage(pageNum);
+                    })
+                    .catch(() => {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.fillText("Не удалось загрузить PDF", canvas.width / 2, canvas.height / 2);
                     });
             
                 $('#prev-page').click(showPrevPage);
