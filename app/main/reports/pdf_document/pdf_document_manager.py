@@ -20,6 +20,17 @@ class PdfDocumentManager:
         end = len(self.pages) if end_page is None else max(end_page, 0)
         return {index + 1: self.pages[index].get_text() for index in range(start, min(end, len(self.pages)))}
 
+    def get_uri_pages(self, start_page=None, end_page=None):
+        start = 1 if start_page is None else max(start_page, 1)
+        end = self.page_count_all if end_page is None else min(end_page, self.page_count_all)
+        uri_pages = {}
+        for page_no in range(start, end + 1):
+            for link in self.pages[page_no - 1].get_links():
+                uri = link.get('uri')
+                if uri:
+                    uri_pages.setdefault(uri, []).append(page_no)
+        return uri_pages
+
     def get_image_num(self):
         return sum(len(self.pdf_file.get_page_images(index)) for index in range(len(self.pages)))
 
