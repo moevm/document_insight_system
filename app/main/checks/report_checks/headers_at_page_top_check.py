@@ -27,6 +27,11 @@ class ReportHeadersAtPageTopCheck(BaseReportCriterion):
             return answer(False, "В отчете недостаточно страниц. Нечего проверять.")
         if self.is_markdown:
             return answer(False, 'Проверка расположения заголовков применима к отчётам DOCX.')
+        # PDF content streams can draw the footer before the body.
+        page_lines = [
+            [' '.join(line.split()) for line in page.get_text(sort=True).splitlines() if line.strip()]
+            for page in self.pdf.pages
+        ]
         result = True
         result_str = ""
         # TODO: проверить совместимость / дублируемость LR и VKR
@@ -35,8 +40,7 @@ class ReportHeadersAtPageTopCheck(BaseReportCriterion):
                 return answer(False, 'Для LR необходимо задать список headers.')
             for header in self.headers:
                 found = False
-                for page_num in range(1, self.pdf.page_count_all):
-                    lines = self.pdf.text_on_page[page_num + 1].split("\n")
+                for lines in page_lines[1:]:
                     last_header_line = 0
                     collected_text = ""
                     while True:
@@ -62,20 +66,20 @@ class ReportHeadersAtPageTopCheck(BaseReportCriterion):
                     ) + f"Заголовка \"{header}\" нет в документе или он находится не в начале страницы."
         elif self.file_type["report_type"] == 'VKR':
             self.late_init_vkr()
-            for page_num in range(1, self.file.page_counter() + 1):
+            for lines in page_lines[: self.file.page_counter()]:
                 if not self.headers:
                     return answer(
                         False,
                         "Не найдено ни одного заголовка второго уровня.<br><br>"
                         "Проверьте корректность использования стилей.",
                     )
-                collected_text = self.file.first_lines[page_num - 1]
+                collected_text = ' '.join(lines[:2]).lower()
                 for header in self.headers:
                     if not header["marker"]:
                         header_text = header["text"].lower()
                         if collected_text.startswith(header_text.strip()) and (
                             not re.fullmatch(CONTENTS_PAGE_SUFFIX_PATTERN, collected_text[len(header_text.strip()) :])
-                            or self.pdf.text_on_page[page_num].split('\n', 1)[0].strip().lower() == header_text.strip()
+                            or lines[0].lower() == header_text.strip()
                         ):
                             header["marker"] = 1
                             break
