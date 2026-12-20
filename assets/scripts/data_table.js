@@ -53,7 +53,7 @@ export class DataTable {
         });
         this.$table.on('post-body.bs.table', () => this.labelControls());
         this.labelControls();
-        this.writeUrl(true);
+        this.writeUrl();
         window.addEventListener('popstate', () => location.reload());
         if (options.refresh) this.startAutoRefresh();
     }
@@ -224,9 +224,9 @@ export class DataTable {
         window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
     }
 
-    writeUrl(replace = false) {
+    writeUrl() {
         const url = tableUrl(location.search, this.state, this.options.filterMode);
-        if (url !== location.search) history[replace ? 'replaceState' : 'pushState'](null, '', url);
+        if (url !== location.search) history.replaceState(history.state, '', url + location.hash);
     }
 
     labelControls() {
