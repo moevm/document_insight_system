@@ -3,7 +3,7 @@ from os.path import join
 from bson import ObjectId
 from celery import chain
 from celery.result import AsyncResult
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, abort, current_app, jsonify, request
 from flask_login import current_user, login_required
 
 from app.db.methods import celery_check as celery_check_methods
@@ -15,6 +15,8 @@ from app.routes.utils import check_access_token
 from app.server_consts import ALLOWED_EXTENSIONS, UPLOAD_FOLDER
 from app.tasks import convert_check_file_to_pdf, create_task
 from app.utils import check_file, get_file_len
+from app.work_profiles import WORK_PROFILES
+from app.work_versions import owned_parent, reserve_version
 
 tasks = Blueprint('tasks', __name__, template_folder='templates', static_folder='static')
 logger = get_root_logger('web')
@@ -26,8 +28,26 @@ def run_task():
     file = request.files.get("file")
     pdf_file = request.files.get("pdf_file")
     file_type = request.form.get('file_type', 'pres')
+    selected_kind = request.form.get('report_type')
+    check_type = dict(current_user.file_type)
+    criteria = current_user.criteria
+    if selected_kind:
+        if selected_kind not in WORK_PROFILES:
+            abort(400, 'Неизвестный вид работы.')
+        check_type = {'type': 'report', 'report_type': selected_kind}
+        criteria = WORK_PROFILES[selected_kind][1]
+    parent_id = request.form.get('previous_check_id')
+    parent = owned_parent(parent_id, current_user.username) if parent_id else None
+    if parent:
+        check_type, criteria = parent['file_type'], parent['criteria']
+    # Old built-in report packs could be attached to a laboratory account/version.
+    managed = {'BaseReportCriterionPack', *(info[1] for info in WORK_PROFILES.values())}
+    if check_type.get('type') == 'report' and criteria in managed:
+        criteria = WORK_PROFILES[check_type['report_type']][1]
+    if not file or not file.filename or '.' not in file.filename:
+        abort(400, 'Выберите файл работы.')
     filename, extension = file.filename.rsplit('.', 1)
-    file_ext_type = current_user.file_type['type']
+    file_ext_type = check_type['type']
 
     if not file:
         logger.critical("request doesn't include file")
@@ -76,15 +96,18 @@ def run_task():
         converted_id = str(ObjectId())
         need_convert_pdf = True
 
+    lineage = reserve_version(parent, file_id, current_user.username)
     check = Check(
         {
+            **lineage,
             '_id': file_id,
             'conv_pdf_fs_id': converted_id,
             'user': current_user.username,
             'lms_user_id': current_user.lms_user_id,
-            'enabled_checks': current_user.criteria,
-            'criteria': current_user.criteria,
-            'file_type': current_user.file_type,
+            'enabled_checks': criteria,
+            'criteria': criteria,
+            'file_type': check_type,
+            'group_id': parent.get('group_id') if parent else current_user.group_id,
             'filename': file.filename,
             'score': -1,  # score=-1 -> checking in progress
             'is_ended': False,
@@ -94,6 +117,14 @@ def run_task():
     )
 
     check_methods.add_check(file_id, check)  # add check for parsed_file to db
+    if parent:
+        from app.db.methods.client import get_db
+
+        assignment = get_db().review_assignments.find_one({'check_id': parent['_id']})
+        if assignment:
+            get_db().review_assignments.update_one(
+                {'check_id': file_id}, {'$setOnInsert': {'reviewers': assignment.get('reviewers', [])}}, upsert=True
+            )
 
     if need_convert_pdf:
         task_chain = chain(convert_check_file_to_pdf.s(check.pack(to_str=True), filepath), create_task.s())

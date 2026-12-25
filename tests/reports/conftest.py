@@ -18,7 +18,6 @@ def reports_fixture_dir():
 
 @pytest.fixture(autouse=True)
 def auto_patch_uploader(monkeypatch):
-
     from types import ModuleType
 
     import main.reports.md_uploader.md_uploader as legacy_md_module

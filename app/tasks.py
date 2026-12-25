@@ -45,7 +45,6 @@ celery.conf.timezone = 'Europe/Moscow'  # todo: get from env
 
 @worker_ready.connect
 def at_start(sender, **k):
-
     from nltk import download
 
     download("stopwords")
@@ -75,6 +74,24 @@ def create_task(self, check_info):
             updated_check.is_failed = False
             check_methods.update_check(updated_check)  # save to db
             celery_check_methods.mark_celery_task_as_finished(self.request.id)
+            if updated_check.previous_check_id:
+                try:
+                    import os
+
+                    import requests
+                    from itsdangerous import URLSafeTimedSerializer
+
+                    token = URLSafeTimedSerializer(
+                        os.environ['REVIEW_SERVICE_KEY'], salt='dis-review-principal-v1'
+                    ).dumps({'username': updated_check.user, 'aud': 'review'})
+                    response = requests.get(
+                        os.environ['REVIEW_SERVICE_URL'].rstrip('/') + '/api/' + str(updated_check._id),
+                        headers={'Authorization': 'Bearer ' + token},
+                        timeout=(2, 30),
+                    )
+                    response.raise_for_status()
+                except Exception:
+                    logger.warning('Перенос замечаний будет повторён при открытии новой версии.', exc_info=True)
             remove_uploaded_files = True
             return updated_check.pack(to_str=True)
         except Exception as e:

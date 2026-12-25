@@ -43,6 +43,7 @@ ENV HOME=/home/app \
     PYTHONPATH="/usr/src/project:/usr/src/project/app"
 
 COPY scripts/local_start.sh scripts/init_volumes.sh ./scripts/
+COPY scripts/refresh_managed_profiles.py scripts/reset_work_history.py ./scripts/
 COPY db_versioning ./db_versioning/
 COPY app ./app/
 COPY --from=frontend_build /app/src ./src/

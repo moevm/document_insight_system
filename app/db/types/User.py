@@ -25,6 +25,8 @@ class User(Packable, UserMixin):
         self.params_for_passback = dictionary.get('params_for_passback', None)
         self.formats = dictionary.get('formats', [])
         self.two_files = dictionary.get('two_files', False)
+        self.role = dictionary.get('role', 'student')
+        self.group_id = dictionary.get('group_id')
 
     def get_id(self):
         return self.username

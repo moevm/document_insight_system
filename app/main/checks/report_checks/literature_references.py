@@ -40,6 +40,49 @@ class ReferencesToLiteratureCheck(BaseReportCriterion):
             self.max_ref = settings.get('mах_ref_for_literature_references_check', 1000)
 
     def check(self):
+        self.found_references = None
+        result = self._check()
+        if result['score'] >= 1 or self.found_references is None:
+            return result
+        references = self.found_references
+        sources = self.literature_reference_text
+        issues = []
+        for number, text in enumerate(sources, 1):
+            if number not in references:
+                summary = 'Добавьте упоминание источника в основной текст.'
+                issues.append(
+                    dict(
+                        title='Нет ссылки на источник',
+                        summary=summary,
+                        quote=text[:180],
+                        detail=f'Источник {number}: {text[:180]}',
+                        message=f'Источник {number}. Фрагмент "{text[:180]}". {summary}',
+                    )
+                )
+        for number in sorted(references - set(range(1, len(sources) + 1))):
+            for text in dict.fromkeys(self.reference_texts):
+                if number in literature_numbers(text):
+                    summary = 'Для ссылки не найден источник в списке литературы.'
+                    issues.append(
+                        dict(
+                            title='Ссылка на несуществующий источник',
+                            summary=summary,
+                            quote=text[:180],
+                            detail=f'Ссылка [{number}]: {text[:180]}',
+                            message=f'Ссылка [{number}]. Фрагмент "{text[:180]}". {summary}',
+                        )
+                    )
+        if not issues or self.checking_duplicate_sources():
+            issues.append(
+                dict(
+                    title=self.label,
+                    summary='Проверьте порядок и оформление списка источников.',
+                    message=' '.join(str(v) for v in result['verdict']),
+                )
+            )
+        return dict(result, issues=issues)
+
+    def _check(self):
         if not self.has_enough_pages():
             return answer(False, "В отчете недостаточно страниц. Нечего проверять.")
         number_of_sources = 0
@@ -60,6 +103,7 @@ class ReferencesToLiteratureCheck(BaseReportCriterion):
 
         duplicates = self.checking_duplicate_sources()
         references, ref_sequence = self.search_references(start_literature_par)
+        self.found_references = set(references)
         all_numbers = set(range(1, number_of_sources + 1))
         if len(references.symmetric_difference(all_numbers)) == 0:
             if not self.min_ref <= number_of_sources <= self.max_ref:
@@ -129,6 +173,7 @@ class ReferencesToLiteratureCheck(BaseReportCriterion):
             ]
         for text in texts:
             prev_ref = self.search_references_in_text(text, prev_ref, references, ref_sequence)
+        self.reference_texts = texts
         return references, ref_sequence
 
     def add_references(self, k, prev_ref, array_of_references, ref_sequence):

@@ -4,16 +4,16 @@ override IMAGE_VERSION := $(shell python3 scripts/check_versions.py --print-vers
 export IMAGE_VERSION
 
 # Build provenance is captured locally and passed explicitly to every image.
-export VCS_REF ?= $(shell git rev-parse HEAD)
+export VCS_REF ?= $(shell git rev-parse HEAD 2>/dev/null || printf unknown)
 export BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-export SOURCE_BRANCH ?= $(shell git branch --show-current)
-export SOURCE_STATE ?= $(shell test -z "$$(git status --porcelain)" && echo clean || echo dirty)
+export SOURCE_BRANCH ?= $(shell git branch --show-current 2>/dev/null || printf pre-release)
+export SOURCE_STATE ?= $(shell if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then test -z "$$(git status --porcelain)" && echo clean || echo dirty; else echo modified; fi)
 
 COMPOSE = docker compose -f docker-compose.yml
 FULL_COMPOSE = $(COMPOSE) -f lt_docker/docker-compose.yaml
 TEST_COMPOSE = $(FULL_COMPOSE) -f docker-compose-selenium.yml
 
-.PHONY: sync-version check-version build-base build-web build-worker build-tests check-base build build-all up up-d full-up full-up-d down tests
+.PHONY: sync-version check-version build-base build-web build-worker build-review build-tests check-base build build-all up up-d full-up full-up-d down tests
 
 build-base: sync-version Dockerfile_worker_base
 	$(COMPOSE) build worker-base
@@ -46,7 +46,10 @@ check-base:
 		$(MAKE) build-base; \
 	fi
 
-build: build-web build-worker
+build-review: sync-version
+	$(COMPOSE) build review
+
+build: build-web build-worker build-review
 
 # A prerequisite list alone would allow base and worker to race under make -j.
 build-all: build-base

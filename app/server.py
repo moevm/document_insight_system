@@ -35,6 +35,7 @@ from server_consts import UPLOAD_FOLDER
 from utils import decorator_assertion
 
 from app.db.methods.user import get_user
+from app.routes.reviews import reviews
 
 log_conf = join(dirname(__file__), 'logging.conf')
 if os.path.isfile(log_conf):
@@ -63,6 +64,14 @@ app.register_blueprint(tasks, url_prefix='/tasks')
 app.register_blueprint(upload, url_prefix='/upload')
 app.register_blueprint(recheck, url_prefix='/recheck')
 app.register_blueprint(results_bp, url_prefix='/results')
+app.register_blueprint(reviews, url_prefix='/reviews')
+
+
+@app.route('/groups/')
+def old_groups_link():
+    return redirect('/check_list/')
+
+
 app.register_blueprint(api, url_prefix='/api')
 app.register_blueprint(criterion_pack, url_prefix='/criterion_pack')
 app.register_blueprint(criterion_packs, url_prefix='/criterion_packs')
@@ -110,7 +119,7 @@ def request_entity_too_large(error=None):
 
 @login_manager.unauthorized_handler
 def unauthorized_callback():
-    return redirect(url_for("login.login_main"))
+    return redirect(url_for("login.login_main", next=request.path if request.path.startswith("/results/") else None))
 
 
 @app.route('/', defaults={'path': ''})

@@ -244,7 +244,8 @@ class DocxUploader(DocumentUploader):
         if self.styled_paragraphs:
             return
         for par in filter(lambda p: len(p.text.strip()) > 0, self.file.paragraphs):
-            paragraph = {"text": par.text, "runs": []}
+            left = Style.resolve_style_hierarchy(None, par, ['paragraph_format', 'left_indent', 'cm'])
+            paragraph = {"text": par.text, "runs": [], "left_indent_cm": left or 0.0}
             for run in filter(lambda r: len(r.text.strip()) > 0, par.runs):
                 paragraph["runs"].append({"text": run.text, "style": Style(run, par)})
             self.styled_paragraphs.append(paragraph)

@@ -14,7 +14,14 @@
             const two_files_info = {{ current_user.two_files | tojson }};
         </script>
         <div class="col-11 col-sm-8 col-md-5 col-lg-4 my-auto">
-            <h3 class="text-center ins" id="upload_title">{{ upload_title }}</h3>
+            <h3 class="text-center ins" id="upload_title">{{ 'Загрузите исправленную версию' if parent_work else upload_title }}</h3>
+            {% if parent_work %}<p>Работа: {{ parent_work.filename }} · предыдущая версия {{ parent_work.get('submission_number', 1) }}. Новое имя файла может быть любым.</p><input type="hidden" id="previous-check-id" value="{{ parent_work['_id'] }}">{% endif %}
+            {% if current_user.file_type['type'] == 'report' %}
+            <label for="work-type">Вид работы</label>
+            <select id="work-type" class="form-control mb-3" {% if parent_work %}disabled{% endif %}>{% for code, info in work_profiles.items() %}<option value="{{ code }}" {% if parent_work and parent_work.file_type.report_type == code %}selected{% endif %}>{{ info[0] }}</option>{% endfor %}</select>
+            <p class="text-muted">Требования МОЭВМ выбираются отдельно для ВКР, лабораторной и курсовой.</p>
+            <script type="application/json" id="work-profile-info">{{ profile_info|tojson }}</script>
+            {% endif %}
             <p class="text-center" id="criteria_pack_name_text">Для проверки используется набор
                 критериев<br><b id="criteria_pack_name">{{ current_user.criteria }}</b></p>
             <div class="row justify-content-center" id="uploading_body">

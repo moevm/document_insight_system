@@ -1,7 +1,7 @@
 import hashlib
 import logging
 
-from main.check_packs.pack_config import BASE_PACKS, DEFAULT_REPORT_TYPE_INFO
+from main.check_packs.pack_config import BASE_PACKS, DEFAULT_REPORT_TYPE_INFO, MOEVM_PACKS
 from pymongo.errors import ConnectionFailure
 
 from app.db.methods.client import get_client
@@ -18,7 +18,7 @@ def get_hash(password):
 
 
 def update_base_check_pack():
-    for pack in BASE_PACKS.values():
+    for pack in [*BASE_PACKS.values(), *MOEVM_PACKS.values()]:
         save_criteria_pack(pack.to_json())
 
 

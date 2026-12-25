@@ -57,9 +57,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      review:
+        condition: service_started
     env_file:
       - .env
     environment:
+      - REVIEW_SERVICE_URL=http://review:8082
+      - REVIEW_SERVICE_KEY=${REVIEW_SERVICE_KEY:?Set a random review service key in .env}
       - PYTHONUNBUFFERED=1
       - PYTHONIOENCODING=UTF-8
       - CELERY_BROKER_URL=${REDIS_URL}
@@ -69,6 +73,37 @@ services:
       - "/etc/timezone:/etc/timezone:ro"
       - "/etc/localtime:/etc/localtime:ro"
     cpuset: ${CONTAINER_CPU:-0-1}
+
+  review:
+    image: dis:review-image-${IMAGE_VERSION:?Run make sync-version}
+    build:
+      context: ./services/review
+      args:
+        - IMAGE_VERSION=${IMAGE_VERSION:?Run make sync-version}
+        - VCS_REF=${VCS_REF:-unknown}
+        - BUILD_DATE=${BUILD_DATE:-unknown}
+        - SOURCE_BRANCH=${SOURCE_BRANCH:-unknown}
+        - SOURCE_STATE=${SOURCE_STATE:-unknown}
+    restart: always
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      - REVIEW_SERVICE_KEY=${REVIEW_SERVICE_KEY:?Set a random review service key in .env}
+      - MONGO_URL=mongodb://mongodb:27017
+      - MONGO_DB=dis-db
+    expose: ["8082"]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
 
   worker:
     build:

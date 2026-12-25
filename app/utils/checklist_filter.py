@@ -75,6 +75,23 @@ def checklist_filter(data, is_admin=False):
 
     # set user filter for current non-admin user
     if not (is_admin or current_user.is_admin):
-        filter_query["user"] = current_user.username
+        if getattr(current_user, 'role', '') == 'teacher':
+            from app.db.methods.client import get_db
+
+            db = get_db()
+            groups = [g['_id'] for g in db.groups.find({'teachers': current_user.username})]
+            users = [u['username'] for u in db.users.find({'group_id': {'$in': groups}}, {'username': 1})]
+            assigned = [r['check_id'] for r in db.review_assignments.find({'reviewers': current_user.username})]
+            scope = {
+                '$or': [
+                    {'group_id': {'$in': groups}},
+                    {'$and': [{'group_id': {'$in': [None, '']}}, {'user': {'$in': users}}]},
+                    {'user': current_user.username},
+                    {'_id': {'$in': assigned}},
+                ]
+            }
+            filter_query = {'$and': [filter_query, scope]} if filter_query else scope
+        else:
+            filter_query["user"] = current_user.username
 
     return filter_query

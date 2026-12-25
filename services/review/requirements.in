@@ -1,0 +1,6 @@
+Flask==2.0.3
+Werkzeug==2.0.3
+itsdangerous==2.2.0
+pymongo==3.11.1
+PyMuPDF==1.26.6
+gunicorn

@@ -8,12 +8,16 @@ from flask_login import current_user, login_required
 
 from app.db.methods import celery_check as celery_check_methods
 from app.db.methods import check as check_methods
+from app.formatting_values import localize_verdict
+from app.review_client import can_read_review, is_reviewer
 from app.root_logger import get_root_logger
 from app.server_consts import TABLE_COLUMNS
 from app.utils import format_check
+from app.work_versions import versions_for
 
 results_bp = Blueprint('results', __name__, template_folder='templates', static_folder='static')
 logger = get_root_logger('web')
+results_bp.app_template_filter('russian_formatting')(localize_verdict)
 
 
 def is_equal_username(name1: str, name2: str) -> bool:
@@ -39,11 +43,7 @@ def results_main(_id):
     check = check_methods.get_check(oid)
     if check is not None:
         # show check only for author or admin or api_access_token
-        if (
-            current_user.is_admin
-            or is_equal_username(current_user.username, check.user)
-            or check.user == "api_access_token"
-        ):
+        if can_read_review(check.pack()):
             # show processing time for user
             avg_process_time = None if check.is_ended else celery_check_methods.get_average_processing_time()
             return render_template(
@@ -53,6 +53,9 @@ def results_main(_id):
                 columns=TABLE_COLUMNS,
                 avg_process_time=avg_process_time,
                 stats=format_check(check.pack()),
+                reviewer=is_reviewer(oid),
+                work_versions=versions_for(check.pack()),
+                is_owner=check.user == current_user.username,
             )
         else:
             return "У вас нет прав на просмотр результатов чужих проверок", 403

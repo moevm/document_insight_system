@@ -13,6 +13,11 @@ services:
     volumes:
       - ./app:/usr/src/project/app
 
+  review:
+    extends:
+      file: docker-compose.yml
+      service: review
+
   worker:
     extends:
       file: docker-compose.yml

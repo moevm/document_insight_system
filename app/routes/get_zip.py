@@ -1,14 +1,13 @@
-import json
 import os
 import shutil
 import tempfile
-from io import StringIO
 
 import pandas as pd
 from flask import Blueprint, Response, abort, request
 
 from app.db.methods import check as check_methods
 from app.db.methods import file as file_methods
+from app.db.methods.reviewer_comments import COLUMN
 from app.routes.utils import check_export_access, get_query, get_stats
 
 get_zip = Blueprint('get_zip', __name__, template_folder='templates', static_folder='static')
@@ -39,8 +38,8 @@ def get_zip_main():
 
     # add csv
     response = get_stats()
-    df = pd.read_json(StringIO(json.dumps(response)))
-    df.to_csv(f"{dirpath.name}/Статистика.csv")
+    df = pd.DataFrame(response) if response else pd.DataFrame(columns=[COLUMN])
+    df.to_csv(f"{dirpath.name}/Статистика.csv", index=False, encoding="utf-8-sig")
 
     # zip
     tmp = tempfile.TemporaryDirectory()

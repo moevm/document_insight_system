@@ -42,7 +42,6 @@ class ReportAbbreviationsCheck(BaseReportCriterion):
             return answer(False, f"Ошибка при проверке аббревиатур: {str(e)}")
 
     def _get_document_text(self):
-
         if hasattr(self.file, "pdf_file"):
             page_texts = self.file.pdf_file.get_text_on_page()
             return " ".join(page_texts.values())

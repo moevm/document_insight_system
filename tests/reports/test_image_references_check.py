@@ -35,4 +35,8 @@ class TestImageReferencesCheck:
         checker = ImageReferences(file_info, image_style="вкр_подпись для рисунков")
         result = checker.check()
         assert result["score"] == 0.0
-        assert "несуществующие объекты" in result["verdict"][0]
+        assert "Не найдены подписи для упоминаний: 99" in result["verdict"][0]
+        assert any(
+            issue['title'] == 'Не найдена подпись объекта' and 'Рисунок 99.' in issue['message']
+            for issue in result['issues']
+        )

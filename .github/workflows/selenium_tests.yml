@@ -11,6 +11,8 @@ jobs:
 
       - name: Build and run docker compose with docker-compose-selenium (tests)
         run: |
+          export REVIEW_SERVICE_KEY=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
+          echo "REVIEW_SERVICE_KEY=$REVIEW_SERVICE_KEY" >> "$GITHUB_ENV"
           cp .env_example .env
           make tests
       

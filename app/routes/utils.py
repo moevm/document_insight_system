@@ -15,13 +15,12 @@ def check_access_token(access_token):
 
 def check_export_access():
     return check_access_token(request.args.get('access_token', None)) or (
-        current_user.is_authenticated and current_user.is_admin
+        current_user.is_authenticated and (current_user.is_admin or getattr(current_user, 'role', '') == 'teacher')
     )
 
 
 def get_query(req):
-    # query for download csv/zip (only for admins)
-    filter_query = checklist_filter(req.args, is_admin=True)
+    filter_query = checklist_filter(req.args, is_admin=bool(check_access_token(req.args.get('access_token'))))
     limit = False
     offset = False
     sort = req.args.get("sort", "")
@@ -35,4 +34,12 @@ def get_query(req):
 
 def get_stats():
     rows, _ = check_methods.get_checks(**get_query(request))
-    return [format_check_for_table(item, set_link=URL_DOMEN) for item in rows]
+    rows = list(rows)
+    from app.access_policy import can_read_check
+    from app.db.methods.client import get_db
+    from app.db.methods.reviewer_comments import COLUMN, published_comments
+
+    if not check_access_token(request.args.get('access_token')):
+        rows = [row for row in rows if can_read_check(get_db(), current_user.pack(), row)]
+    comments = published_comments(rows, URL_DOMEN or request.url_root.rstrip('/'))
+    return [dict(format_check_for_table(item, set_link=URL_DOMEN), **{COLUMN: comments[item['_id']]}) for item in rows]

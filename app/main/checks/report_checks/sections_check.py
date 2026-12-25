@@ -20,6 +20,7 @@ class LRReportSectionCheck(BaseReportCriterion):
         prechecked_props: Union[List[str], None] = StyleCheckSettings.PRECHECKED_PROPS,
     ):
         super().__init__(file_info)
+        self.preset_name = presets
         presets = StyleCheckSettings.CONFIGS.get(presets)
         if prechecked_props is None:
             self.prechecked_props = StyleCheckSettings.PRECHECKED_PROPS
@@ -34,6 +35,8 @@ class LRReportSectionCheck(BaseReportCriterion):
         return style
 
     def check(self):
+        if self.file_type.get('report_type') == 'VKR' and self.preset_name == 'LR_HEADERS':
+            return dict(answer(1, 'Лабораторные разделы не проверяются в ВКР.'), applicable=False, issues=[])
         if self.is_markdown:
             return answer(False, 'Проверка стилей применима к отчётам DOCX.')
         self.file.parse_effective_styles()

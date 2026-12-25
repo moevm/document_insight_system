@@ -1,4 +1,5 @@
 import re
+from copy import copy
 
 from ...reports.docx_uploader.style import Style
 from ..base_check import BaseReportCriterion, answer
@@ -44,13 +45,32 @@ class ReportChapters(BaseReportCriterion):
     @staticmethod
     def style_diff(par, template_style):
         err = []
+        paragraph_errors = set()
         for run in par["runs"]:
+            actual = copy(run['style'])
+            # Numbered headings in the MOEVM template use a left paragraph indent.
+            # Compare their first-line position, not only Word's relative firstLine.
+            positioned = template_style.first_line_indent_cm is not None and template_style.first_line_indent_cm > 0
+            if positioned:
+                actual.first_line_indent_cm = round(
+                    par.get('left_indent_cm', 0.0) + (actual.first_line_indent_cm or 0.0), 2
+                )
+                if abs(actual.first_line_indent_cm - template_style.first_line_indent_cm) <= 0.02:
+                    actual.first_line_indent_cm = template_style.first_line_indent_cm
             diff_lst = []
-            run["style"].matches(template_style, diff_lst)
-            diff_lst = list(
-                map(lambda diff: f"Заголовок \"{par['text']}\", фрагмент \"{run['text']}\": {diff}.", diff_lst)
-            )
-            err.extend(diff_lst)
+            actual.matches(template_style, diff_lst)
+            unique = []
+            for diff in diff_lst:
+                if diff.startswith(('Красная строка, см:', 'Выравнивание:', 'Межстрочный интервал:')):
+                    if diff in paragraph_errors:
+                        continue
+                    paragraph_errors.add(diff)
+                    if positioned:
+                        diff = diff.replace('Красная строка, см:', 'Отступ заголовка, см:', 1)
+                    unique.append(f'Заголовок "{par["text"]}": {diff}.')
+                else:
+                    unique.append(f'Заголовок "{par["text"]}", фрагмент "{run["text"]}": {diff}.')
+            err.extend(unique)
         return err
 
     def check(self):
