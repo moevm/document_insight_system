@@ -1,6 +1,6 @@
 import os
 
-from flask import request
+from flask import abort, request
 from flask_login import current_user
 
 from app.db.methods import check as check_methods
@@ -20,7 +20,10 @@ def check_export_access():
 
 
 def get_query(req):
-    filter_query = checklist_filter(req.args, is_admin=bool(check_access_token(req.args.get('access_token'))))
+    try:
+        filter_query = checklist_filter(req.args, is_admin=bool(check_access_token(req.args.get('access_token'))))
+    except ValueError as error:
+        abort(400, description=str(error))
     limit = False
     offset = False
     sort = req.args.get("sort", "")

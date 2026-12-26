@@ -42,6 +42,8 @@ VKR_CRITERIA = [
     ['simple_check'],
     ['moevm_work_title_check'],
     ['leti_vkr_format_check'],
+    ['title_pages_single_page'],
+    ['appendix_reference_check'],
     ['moevm_vkr_sections_check'],
     ['moevm_headings_check'],
     ['literature_references', {'headers_map': 'VKR_HEADERS'}],

@@ -71,9 +71,44 @@
     {% else %}<div class="review-empty" id="check-processing" data-processing="{{ 'true' if not results.is_ended else 'false' }}">{% if results.is_failed %}Документ не обработан. Проверьте технические логи или загрузите файл повторно.{% else %}Дождитесь завершения проверки. Страница обновится автоматически.{% endif %}</div>{% endif %}
     <details class="review-original-results"><summary>Результаты автоматической проверки и сведения о загрузке</summary>
         <table class="table" id="stats_table"><thead><tr>{% for item in columns %}<th>{{ item }}</th>{% endfor %}</tr></thead><tbody><tr>{% for item in stats %}<td>{{ item }}</td>{% endfor %}</tr></tbody></table>
-        {% if results.is_ended and not results.is_failed %}<table class="table" id="results_table"><thead><tr><th>Критерий</th><th>Результат</th></tr></thead><tbody>
-        {% for criterion_info in results.enabled_checks %}<tr class="{{ 'criterion-skip' if criterion_info.get('applicable', true) == false else 'criterion-pass' if criterion_info['score'] == 1 else 'criterion-fail' }}"><td><details><summary>{{ criterion_info['name'] }}</summary>{% for item in criterion_info.get('verdict', []) %}<div>{{ item|russian_formatting|safe }}</div>{% endfor %}</details></td><td><span class="criterion-result {{ 'passed' if criterion_info['score'] == 1 else 'failed' }}">{{ 'Не применяется' if criterion_info.get('applicable', true) == false else '✓ Пройдена' if criterion_info['score'] == 1 else '× Есть замечания' }}</span></td></tr>{% endfor %}
-        </tbody></table>{% endif %}
+        {% if results.is_ended and not results.is_failed %}
+    <table class="table table-striped table-hover" id="results_table">
+        <thead>
+            <tr>
+                <th data-field="index" data-sortable="true">#</th>
+                <th data-field="name" data-sortable="true">Критерий</th>
+                <th data-field="result" data-sortable="true">Результат</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for criterion_info in results.enabled_checks %}
+            <tr>
+                <th scope="row" class="ins">{{ loop.index }}</th>
+                <td class="ins">{{ criterion_info['name'] }}</td>
+                {% set colors = {0.0: 'table-danger', 1.0: 'table-success'} %}
+                {% set result_labels = {0.0: 'Не пройдена', 1.0: 'Пройдена'} %}
+                {% if not criterion_info.get('applicable', true) %}
+                <td class="table-secondary ins">Не применяется</td>
+                {% else %}
+                <td class="{{ colors.get(criterion_info['score'], 'table-warning') }} ins">
+                    {{ result_labels.get(criterion_info['score'], 'Частично пройдена') }}
+                </td>
+                {% endif %}
+            </tr>
+            <tr data-detail>
+                <td colspan="3">
+
+                    {% for item in criterion_info.get('verdict', ["Пройдена!"] if criterion_info.get('score')==1.0 else
+                    ["Не пройдена"]) %}
+                    {{ item|russian_formatting|safe }}
+                    {% endfor %}
+
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
     </details>
     <details class="review-original-results"><summary id="enable-debug-logs">Технические логи</summary><div id="check-diagnostics"><span id="diag-stage"></span><pre id="diag-last-error"></pre><button id="toggle-logs" class="review-button" type="button">Показать логи</button><div id="logs-panel" style="display:none"><pre id="logs-text"></pre><button id="logs-more" type="button" class="review-button">Показать еще</button></div></div></details>
 </main>
