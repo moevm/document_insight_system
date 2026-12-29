@@ -68,26 +68,24 @@ class CriterionPacksTestSelenium(BasicSeleniumTest):
         self.begin()
         string_in_table = self.driver.find_element(By.XPATH, "//table[contains(@class, 'table')]//tr[1]/td[4]/a")
         pack_name = string_in_table.get_attribute("href").split("/")[-1]
-        pack_type = (
-            self.driver.find_element(By.XPATH, "//table[contains(@class, 'table')]//tr[1]/td[2]")
-            .text.replace('.', ' ')
-            .split(' ')[0]
-        )
+        pack_type = self.driver.find_element(
+            By.CSS_SELECTOR, '#pack-list-table tbody tr:first-child td:nth-child(2)'
+        ).text
         URL = self.get_url(f'/criterion_pack/{pack_name}')
         self.get_driver().get(URL)
         opened_pack_name = self.get_driver().find_element(By.ID, 'pack_name').get_attribute('value')
         opened_pack_type = self.get_driver().find_element(By.ID, 'file_type')
         select = Select(opened_pack_type)
-        selected_type_text = select.first_selected_option.text.strip()
+        selected_type = select.first_selected_option.get_attribute('value')
         self.assertEqual(pack_name, opened_pack_name)
-        self.assertEqual(pack_type, selected_type_text)
+        self.assertEqual(selected_type, 'pres' if pack_type == 'Презентация' else 'report')
         self.pack_changing()
         self.pack_wrong_changing()
 
     def test_pack_description(self):
-        self.authorization()
-        _ = self.driver.find_element(By.ID, 'btn_table_info')
-        WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.ID, "table_info")))
-        table_info = self.get_driver().find_element(By.ID, "table_info")
-        rows = table_info.find_elements(By.TAG_NAME, 'li')
-        self.assertNotEqual(rows, None)
+        self.open_upload()
+        self.driver.find_element(By.ID, 'btn_table_info').click()
+        rows = WebDriverWait(self.driver, 10).until(
+            EC.visibility_of_any_elements_located((By.CSS_SELECTOR, '#table_info tr td'))
+        )
+        self.assertTrue(rows[0].text.strip())

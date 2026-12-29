@@ -1,7 +1,7 @@
-import time
-
 from basic_selenium_test import BasicSeleniumTest
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.wait import WebDriverWait
 
 
 class AuthTestSelenium(BasicSeleniumTest):
@@ -26,15 +26,12 @@ class AuthTestSelenium(BasicSeleniumTest):
         self.assertNotEquals(obj, None)
 
     def test_failed_auth(self):
-        host, login, password = self.param[:3]
         self.check_auth('wrong_login', 'wrong_password')
-        obj = self.get_driver().find_element(By.ID, "login_button")
-        self.assertNotEquals(obj, None)
+        WebDriverWait(self.driver, 10).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, '#login_text_field.is-invalid'))
+        )
+        self.assertEqual(self.driver.current_url, self.get_url('/login/'))
 
     def test_complete_auth(self):
-        host, login, password = self.param[:3]
-        time.sleep(10)
-        self.check_auth(login, password)
-        time.sleep(10)
-        upload_url = self.get_url('/upload/')
-        self.assertIn(upload_url, self.get_driver().current_url)
+        self.authorization()
+        self.assertEqual(self.driver.find_element(By.ID, 'user_info').text, self.param[1])

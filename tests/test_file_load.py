@@ -1,4 +1,4 @@
-import time
+from pathlib import Path
 
 from basic_selenium_test import BasicSeleniumTest
 from selenium.webdriver.common.by import By
@@ -7,55 +7,33 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 
 class FileLoadTestSelenium(BasicSeleniumTest):
-    def upload_file(self, report_ext):
-        report = report_ext
-        form_for_load = self.get_driver().find_element(By.ID, 'upload_file')
-        form_for_load.send_keys(report)
-        load_button = self.get_driver().find_element(By.ID, 'upload_upload_button')
-        load_button.click()
-        obj = WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.ID, 'results_title')))
-        if 'Производится проверка файла' in obj.text:
-            start_time = time.time()
-            max_time = 240
-            while (time.time() - start_time) < max_time:
-                time.sleep(10)
-                self.get_driver().refresh()
-                try:
-                    obj = WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.ID, 'results_table')))
-                    if obj is not None:
-                        self.assertNotEquals(obj, None)
-                        return
-                except Exception:
-                    continue
-            self.fail('element is not found')
-        else:
-            self.fail("file didn't upload")
-
-    def check_pack(self):
-        self.authorization()
-        URL = self.get_url('/upload/')
-        self.get_driver().get(URL)
-        self.get_driver().implicitly_wait(30)
-        obj = self.get_driver().find_element(By.ID, "criteria_pack_name")
-        return obj.text
+    def upload_file(self, path, report=True):
+        self.open_upload()
+        is_report = bool(self.driver.find_elements(By.ID, 'work-type'))
+        if is_report != report:
+            self.skipTest('The account is configured for a different document type')
+        self.driver.find_element(By.ID, 'upload_file').send_keys(path)
+        wait = WebDriverWait(self.driver, 20)
+        wait.until(EC.element_to_be_clickable((By.ID, 'upload_upload_button'))).click()
+        wait.until(EC.url_contains(self.get_url('/results/')))
+        title = wait.until(EC.presence_of_element_located((By.ID, 'results_title')))
+        self.assertEqual(title.text, Path(path).name)
+        self.driver.implicitly_wait(0)
+        try:
+            WebDriverWait(self.driver, 240).until(
+                EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, '#results_table, #check-processing[data-processing="false"]')
+                )
+            )
+            self.assertTrue(self.driver.find_elements(By.ID, 'results_table'), 'Document processing failed')
+        finally:
+            self.driver.implicitly_wait(30)
 
     def test_report_load_docx(self):
-        obj = self.check_pack()
-        if obj == 'BaseReportCriterionPack':
-            self.upload_file(self.param[3])
-        else:
-            self.skipTest("Current criteria pack is not for report")
+        self.upload_file(self.param[3])
 
     def test_report_load_doc(self):
-        obj = self.check_pack()
-        if obj == 'BaseReportCriterionPack':
-            self.upload_file(self.param[4])
-        else:
-            self.skipTest("Current criteria pack is not for report")
+        self.upload_file(self.param[4])
 
     def test_report_load_pres(self):
-        obj = self.check_pack()
-        if obj == 'BasePresentationCriterionPack':
-            self.upload_file(self.param[5])
-        else:
-            self.skipTest("Current criteria pack is not for pres")
+        self.upload_file(self.param[5], report=False)

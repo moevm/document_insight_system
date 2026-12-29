@@ -39,7 +39,14 @@ class BasicSeleniumTest(unittest.TestCase):
         password.send_keys(password_param)
         login_button = self.get_driver().find_element(By.ID, "login_button")
         login_button.click()
-        WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.ID, "upload_upload_button")))
+        wait = WebDriverWait(self.driver, 10)
+        wait.until(EC.url_contains(self.get_url('/check_list/')))
+        wait.until(EC.presence_of_element_located((By.ID, 'check-list-table')))
+
+    def open_upload(self):
+        self.authorization()
+        self.driver.find_element(By.ID, 'upload_ref_link').click()
+        WebDriverWait(self.driver, 10).until(EC.presence_of_element_located((By.ID, 'upload_upload_button')))
 
     def __init__(self, methodName='runTest', param=None):
         super(BasicSeleniumTest, self).__init__(methodName)

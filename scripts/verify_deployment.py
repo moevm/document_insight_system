@@ -23,6 +23,7 @@ from docx import Document
 
 from app.build_info import get_build_info
 from app.db.methods.client import get_db, get_fs
+from app.db.methods.criteria_pack import get_criteria_pack
 
 BASE = 'http://127.0.0.1:8080'
 TOKEN = os.environ['ACCESS_TOKEN']
@@ -52,7 +53,11 @@ def wait_result(check_id, session, task_id=None):
         raise AssertionError(f'Timed out waiting for {check_id}')
     check = get_db().checks.find_one({'_id': ObjectId(check_id)})
     assert check and check['is_ended'] and not check['is_failed'], str(check_id) + ' failed pipeline'
-    assert isinstance(check['enabled_checks'], list) and len(check['enabled_checks']) >= 20
+    pack = get_criteria_pack(check['criteria'])
+    assert pack, f"Unknown criteria pack: {check['criteria']}"
+    expected = [item[0] for item in pack['raw_criterions']]
+    actual = [item['id'] for item in check['enabled_checks']]
+    assert actual == expected, f"Criteria mismatch for {check['criteria']}: expected {expected}, got {actual}"
     valid = next(c for c in check['enabled_checks'] if c['id'] == 'simple_check')
     assert valid['score'] == 1, 'Parser failed: ' + str(valid)
     assert check['score'] >= 0
