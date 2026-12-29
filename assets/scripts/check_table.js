@@ -17,7 +17,7 @@ export function mountChecks(selector) {
             { field: 'upload-date', type: 'date-range', label: 'Дата загрузки', placeholder: '01.11.2026-07.11.2026', hint: 'ДД.ММ.ГГГГ или диапазон включительно' },
             { field: 'moodle-date', type: 'date-range', label: 'Дата оценки в LMS', placeholder: '01.11.2026-07.11.2026' }
         ],
-        actions: admin ? [
+        actions: admin || $table.attr('data-reviewer') === 'true' ? [
             { label: 'CSV', url: '/get_csv/', filename: 'Статистика.csv' },
             { label: 'Скачать архив', url: '/get_zip/', filename: 'Статистика_и_файлы.zip' }
         ] : [],

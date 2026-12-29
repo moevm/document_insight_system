@@ -1,5 +1,5 @@
 {% macro checks_table(id, user=none) %}
-<table id="{{ id }}" class="table" data-admin="{{ 'true' if current_user.is_admin else 'false' }}"{% if user %} data-user="{{ user }}"{% endif %}>
+<table id="{{ id }}" class="table" data-reviewer="{{ 'true' if current_user.role == 'teacher' else 'false' }}" data-admin="{{ 'true' if current_user.is_admin else 'false' }}"{% if user %} data-user="{{ user }}"{% endif %}>
     <thead><tr>
         <th data-field="_id">ID проверки</th>
         <th data-field="filename" data-sortable="true">Файл</th>

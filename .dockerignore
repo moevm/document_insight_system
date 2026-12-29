@@ -18,3 +18,5 @@ test_results
 /run_recheck.py
 /a.sh
 /Jenkinsfile
+**/__pycache__
+*.pyc

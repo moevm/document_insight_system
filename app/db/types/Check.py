@@ -7,6 +7,10 @@ class Check(PackableWithId):
         super().__init__(dictionary)
         dictionary = dictionary or {}
         self.filename = dictionary.get('filename', '')
+        self.group_id = dictionary.get('group_id')
+        self.work_id = dictionary.get('work_id')
+        self.previous_check_id = dictionary.get('previous_check_id')
+        self.submission_number = dictionary.get('submission_number', 1)
         self.conv_pdf_fs_id = dictionary.get('conv_pdf_fs_id', '')
         self.user = dictionary.get('user', '')
         self.lms_user_id = dictionary.get('lms_user_id', None)
@@ -16,6 +20,7 @@ class Check(PackableWithId):
         self.file_type = dictionary.get('file_type', DEFAULT_TYPE_INFO)
         self.enabled_checks = dictionary.get('enabled_checks', BASE_PACKS.get(self.file_type['type']).name)
         self.criteria = dictionary.get('criteria', BASE_PACKS.get(self.file_type['type']).name)
+        self.criteria_revision = dictionary.get('criteria_revision')
         self.params_for_passback = dictionary.get('params_for_passback', None)
         self.is_failed = dictionary.get('is_failed', None)
         self.is_ended = dictionary.get('is_ended', True)

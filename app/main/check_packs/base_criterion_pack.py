@@ -18,6 +18,7 @@ class BaseCriterionPack:
     def __init__(self, raw_criterions, file_type, min_score=1.0, name=None, **kwargs):
         self.file_type = file_type
         self.name = name if name else self.__class__.__name__
+        self.revision = kwargs.get('revision')
         self.raw_criterions = raw_criterions
         self.criterions = []
         self.min_score = min_score  # min score to pass
@@ -69,6 +70,7 @@ class BaseCriterionPack:
     def to_json(self):
         # BASE_PRES_CRITERION, 'pres', min_score=1.0, name="BasePresentationCriterionPack"
         return {
+            'revision': self.revision,
             'name': self.name,
             'raw_criterions': self.raw_criterions,
             'file_type': self.file_type,

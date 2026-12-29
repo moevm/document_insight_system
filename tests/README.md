@@ -1,7 +1,7 @@
 # Проверка Document Insight System
 
 Команды выполняются из корня проекта. Python — 3.12, frontend — Node.js 20.
-Общая настройка окружения описана в [README](../README.md#разработка-и-проверки).
+Общая настройка окружения описана в [README](../README.md#запуск).
 
 ## Критерии и разборщики
 
@@ -61,7 +61,7 @@ mount в тестовом Compose-файле или используйте от�
 
 ## Сквозной HTTP/API-сценарий
 
-Команда и побочные эффекты описаны в [README](../README.md#сквозной-сценарий):
+Команда и побочные эффекты описаны в [verify_deployment.py](../scripts/verify_deployment.py):
 
 ```bash
 docker compose exec -T web python3 - < scripts/verify_deployment.py

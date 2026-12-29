@@ -39,3 +39,7 @@ output/
 .DS_Store
 
 !docs/pre-release-check.md
+!docs/check-profiles.md
+!docs/leti-vkr.md
+.pytest_cache/
+.ruff_cache/

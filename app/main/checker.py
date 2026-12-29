@@ -34,6 +34,7 @@ def check(parsed_file, check_obj, pack_obj=None):
         result, score, is_passed = mock_check_result
 
     check_obj.enabled_checks = result
+    check_obj.criteria_revision = pack_obj.get('revision') if parsed_file else None
     check_obj.score = score
     check_obj.is_passed = is_passed
     if check_obj.params_for_passback:

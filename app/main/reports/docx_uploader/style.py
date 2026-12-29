@@ -1,4 +1,6 @@
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+
+from app.formatting_values import russian_value
 
 
 class Style:
@@ -11,8 +13,8 @@ class Style:
         "alignment": "Выравнивание",
         "line_spacing": "Межстрочный интервал",
         "first_line_indent_cm": "Красная строка, см",
-        "space_after_pt": "Отступ перед абзацем, пт",
-        "space_before_pt": "Отступ после абзаца, пт",
+        "space_after_pt": "Интервал после абзаца, пт",
+        "space_before_pt": "Интервал перед абзацем, пт",
     }
 
     def __init__(self, run=None, par=None):
@@ -105,7 +107,12 @@ class Style:
     def set_line_spacing(self, run, par):
         self.line_spacing = Style.resolve_style_hierarchy(None, par, ["paragraph_format", "line_spacing"])
         if self.line_spacing is not None:
-            self.line_spacing = round(self.line_spacing * 100) / 100
+            rule = Style.resolve_style_hierarchy(None, par, ["paragraph_format", "line_spacing_rule"])
+            if hasattr(self.line_spacing, "pt"):
+                mode = "не менее" if rule == WD_LINE_SPACING.AT_LEAST else "точно"
+                self.line_spacing = f"{mode} {self.line_spacing.pt:g} пт"
+            else:
+                self.line_spacing = round(self.line_spacing * 100) / 100
 
     def set_first_line_indent_cm(self, run, par):
         self.first_line_indent_cm = Style.resolve_style_hierarchy(
@@ -149,7 +156,7 @@ class Style:
                     return False
                 flag = False
                 error_list.append(
-                    f'{Style._friendly_property_names[property_name]}: ожидалось "{expected}", '
-                    f'фактически "{actual if actual is not None else "по умолчанию"}"'
+                    f'{Style._friendly_property_names[property_name]}: ожидалось "{russian_value(expected)}", '
+                    f'фактически "{russian_value(actual) if actual is not None else "по умолчанию"}"'
                 )
         return flag

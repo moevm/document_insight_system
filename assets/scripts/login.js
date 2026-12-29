@@ -22,5 +22,8 @@ $("#login_button").click(async () => {
     const name = await (await fetch("/login/", post_data)).text();
     console.log("User " + name + " was" + (name === "" ? " not" : "") + " logged in");
     if (name === "") $("#login_text_field").toggleClass("is-invalid", true);
-    else window.location.href = "/upload/";
+    else {
+        const next = new URLSearchParams(window.location.search).get('next') || '';
+        window.location.href = /^\/results\/[a-f0-9]{24}$/i.test(next) ? next + window.location.hash : '/check_list/';
+    }
 });

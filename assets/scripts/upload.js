@@ -134,7 +134,9 @@ async function upload() {
         formData.append("pdf_file", pdf_file);
     }
     formData.append("file", file);
+    if (document.getElementById('previous-check-id')) formData.append('previous_check_id', document.getElementById('previous-check-id').value);
     formData.append("file_type", file_type);
+    if (document.getElementById("work-type")) formData.append("report_type", document.getElementById("work-type").value);
 
     const bar = $("#uploading_progress");
     $("#uploading_progress_holder").css("display", "block");
@@ -147,7 +149,9 @@ async function upload() {
         method: "POST",
         body: formData
     };
-    const response_text = await (await fetch("/upload/", post_data)).text();
+    const response = await fetch('/upload/', post_data);
+    const response_text = await response.text();
+    if (!response.ok) { alert(response_text.replace(/<[^>]*>/g, ' ').trim()); upload_button.prop('disabled', false); return; }
     console.log("Answer:", response_text);
     bar.css("width", "100%").attr('aria-valuenow', 100);
     console.log(file);
@@ -202,4 +206,21 @@ function toggleTable(tableId) {
     } else {
         table.classList.add("hidden-table");
     }
+}
+
+const workType = document.getElementById('work-type');
+if (workType) {
+    const profiles = JSON.parse(document.getElementById('work-profile-info').textContent);
+    const updateProfile = () => {
+        const selected = profiles[workType.value];
+        document.getElementById('criteria_pack_name').textContent = 'МОЭВМ · ' + selected.name;
+        const table = document.getElementById('table_info');
+        table.replaceChildren();
+        selected.criteria.forEach(label => {
+            const row = document.createElement('tr'), cell = document.createElement('td');
+            cell.textContent = label; row.append(cell); table.append(row);
+        });
+    };
+    workType.addEventListener('change', updateProfile);
+    updateProfile();
 }
